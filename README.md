@@ -1,4 +1,4 @@
-# IAL SKILL v0.3.2
+# IAL SKILL v0.3.3
 
 **Interactive Adaptive Learning Skill · 互動式自適應學習技能**
 
@@ -120,3 +120,9 @@ python3 -m unittest discover -s tests -v
 
 - **企劃與製作人**　[JackyCuo](https://github.com/JackyCuo) · 學習方法、產品方向與實作需求
 - **AI 協作製作**　OpenAI Codex · 程式開發、互動網頁、文件編寫與測試
+
+## 授權
+
+© 2026 JackyCuo · [MIT License](LICENSE)
+
+本專案的程式、教學文件、Prompt 與網頁 Demo 採用 MIT 授權。使用、修改、散布或商用時，請在副本或實質部分中保留原版權及授權聲明。
