@@ -1,4 +1,4 @@
-# IAL SKILL v0.3.1
+# IAL SKILL v0.3.2
 
 **Interactive Adaptive Learning Skill · 互動式自適應學習技能**
 
@@ -8,6 +8,12 @@ A domain-agnostic, interactive and adaptive learning engine for AI agents.
 - **A · Adaptive 自適應**　用實際錯誤、信心與跨日表現，決定下一次要補基礎、做對照或換情境。
 - **L · Learning 學習**　分開驗證看得懂、想得起來，以及換個例子會不會用。
 - **SKILL 技能**　把上述教學流程、離線互動教材與本機紀錄工具封裝成 Codex 可調用的技能。
+
+## 網頁 Demo · 彈簧實驗室
+
+打開 [demo/index.html](demo/index.html)，在 GitHub 按 **Download raw file**，用瀏覽器開啟下載的檔案。無須安裝、登入或連網。
+
+先猜物塊變重後的振動週期，再拖動滑桿，讓物塊剛好每 6 秒來回一次。最後換一條更硬的彈簧，看看能不能用同一個原理解題。答錯時會追加對照練習，首次驗收與修復分開計分。重新整理後清除本輪紀錄。
 
 ## 一堂課如何運作
 
@@ -109,3 +115,8 @@ python3 -m unittest discover -s tests -v
 - `cross_day` 依本機登記日距最近一次非 delayed 活動的日數分組。按題次計算，可能重複測到同一概念。缺乏先前活動或同日測驗不列入。
 - `plan` 依答題與信心安排對照、引導、回想、遷移。間隔 1、3、7、14、30 天，只有到期的 delayed 成功才延長。
 - 可用 method 註明實際教法 contrast、simulation 或 example。每次非延遲活動後的首次跨日答題納入 method_evidence，猜對不算策略成功。至少兩種方法各有五筆、領先至少 10 個百分點才產生 trial_method。此推薦混合領域和題型，僅供試用，不能推論效果。
+
+## 製作團隊
+
+- **企劃與製作人**　[JackyCuo](https://github.com/JackyCuo) · 學習方法、產品方向與實作需求
+- **AI 協作製作**　OpenAI Codex · 程式開發、互動網頁、文件編寫與測試
