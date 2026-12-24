@@ -1,4 +1,4 @@
-# IAL SKILL v0.4.0｜給其他 Agent 的使用方式
+# IAL SKILL｜給其他 Agent 的使用方式
 
 ## 選擇一種入口
 
@@ -7,7 +7,8 @@
 | 只有對話框的 AI | 複製 [完整公版](../skills/ial-skill/references/universal-prompt.md) 全文，附上一句目標 | 分支問答、主動回想、人工批改和文字交接 |
 | 能讀專案檔案的 Agent | 在工作指令指定讀取公版，按需讀 [學科示範](../skills/ial-skill/references/subjects.md) | 可套用相同方法，無須支援美元符號指令 |
 | 能執行 Python 及開啟 HTML 的 Agent | 使用完整技能目錄，按 README 執行 build、grade、plan | 離線互動頁、客觀評分、SQLite 與複習建議 |
-| Codex | 安裝 skills/ial-skill 後使用 $ial-skill | 由技能入口載入指令，操作範圍取決於實際權限 |
+| 支援 SKILL.md 的 Agent | 依 [README 的安裝表](../README.md#安裝到你的-ai)放入 skills/ial-skill | 由技能入口載入指令，操作範圍取決於實際權限 |
+| 能上傳技能的聊天介面 | 上傳 ZIP。檔案通常不會留到下次對話 | 對話教學與測驗，進度靠 ial-handoff/1 接續 |
 
 私有倉庫的連結本身不代表其他平台取得權限。無法讀檔時，只複製公版和需要的去識別化資料。沒有在各廠商的產品逐一實測。
 
@@ -16,9 +17,8 @@
 僅適合能讀取本儲存庫的 Agent。把下段合併到既有的專案規則，不要覆寫原有設定。
 
 ~~~text
-IAL SKILL v0.4.0 — Interactive Adaptive Learning Skill
-直覺修正：先收預測，再問理由。用單一條件的變化檢查假設，讓我修正規則，最後換題無提示驗收。不要只靠選項判斷錯因。
-當使用者要學習、複習或評量時，讀取 skills/ial-skill/references/universal-prompt.md 並遵循教學流程。需要範例時讀取 skills/ial-skill/references/subjects.md。未列出的課程請從成果與先備能力即時設計。依實際權限選 GUI 或文字問答。教學以外的工作不觸發學習流程。
+IAL SKILL — Interactive Adaptive Learning Skill
+當使用者要學習、複習或評量時，讀取 skills/ial-skill/references/universal-prompt.md 並遵循教學流程，包括其中的直覺修正。需要範例時讀取 skills/ial-skill/references/subjects.md。未列出的課程請從成果與先備能力即時設計。依實際權限選 GUI 或文字問答。教學以外的工作不觸發學習流程。
 ~~~
 
 ## 主線與快速複習分工範例
