@@ -311,3 +311,70 @@ class TestIAL(unittest.TestCase):
         self.assertEqual({s["due"] for s in self.plan(0).values()},{"2026-01-02"})  # 仍是隔天驗證
         self.one("low","formal",["a","low"],0,recall=True)
         self.assertEqual(self.plan(0)["recall"]["action"],"recall")
+
+    # 考試日期：第 0 天是 2026-01-01。
+    def exam(self, day, today=0):
+        return ial.set_exam(self.db,"D",day,self.day+timedelta(days=today))
+
+    def test_exam_pulls_reviews_before_it(self):
+        self.climb()                                   # 第 25 天測完，原本第 55 天才複習
+        self.assertEqual(self.exam("2026-02-10",25)["plan"][0]["due"],"2026-02-07")
+        plan = self.plan(37)["choice"]                 # 第 37 天是 2/7
+        self.assertEqual((plan["ready"],plan["exam"]),(True,"2026-02-10"))
+        self.assertNotIn("full",plan)
+        self.assertFalse(self.plan(36)["choice"]["ready"])
+
+    def test_exam_leaves_earlier_reviews_alone(self):
+        self.one("a","formal",[0,"high"],0)
+        for exam in ("2026-01-03","2026-03-01"):       # 隔天到期，本來就在考前
+            with self.subTest(exam=exam):
+                self.assertEqual(self.exam(exam)["plan"][0]["due"],"2026-01-02")
+
+    def test_exam_check_settles_without_raising_streak(self):
+        self.one("a","formal",[0,"high"],0)
+        for d in (1,4):
+            self.one(str(d),"delayed",[0,"high"],d)    # 升到 7 天間隔，原本第 11 天到期
+        self.exam("2026-01-11",4)
+        self.assertEqual(self.plan(4)["choice"]["due"],"2026-01-08")
+        self.one("early","delayed",[0,"high"],7)       # 只隔 3 天，不能當成通過 7 天
+        plan = self.plan(7)["choice"]
+        self.assertEqual((plan["streak"],plan["due"],plan["ready"]),(2,"2026-01-15",False))
+
+    def test_exam_errors_are_repaired_before_it(self):
+        self.climb()
+        self.exam("2026-02-10",25)
+        self.one("pre","delayed",[1,"high"],37)
+        self.assertEqual(self.plan(37)["choice"]["due"],"2026-02-08")
+
+    def test_exam_over_restores_interval(self):
+        self.climb()
+        self.exam("2026-02-10",25)
+        plan = self.plan(40)["choice"]                 # 考試當天，考前沒複習到
+        self.assertEqual((plan["due"],plan["ready"]),("2026-02-25",False))
+        self.assertNotIn("exam",plan)
+        self.one("after","delayed",[0,"high"],41)      # 考後太早測，照舊不延後
+        self.assertEqual(self.plan(41)["choice"]["due"],"2026-02-25")
+
+    def test_exam_is_per_domain_and_replaceable(self):
+        self.climb()
+        ial.set_exam(self.db,"別科","2026-02-10",self.day)
+        self.assertEqual(self.plan(25)["choice"]["due"],"2026-02-25")
+        self.exam("2026-02-10",25); self.exam("2026-02-20",25)
+        self.assertEqual(self.plan(25)["choice"]["due"],"2026-02-17")
+        self.assertEqual(self.exam(None,25)["plan"][0]["due"],"2026-02-25")
+        self.exam("2026-02-20",25)
+        for bad in ("2026-01-26","2026-01-01","下週"):   # 今天、過去、看不懂的日期
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.exam(bad,25)
+        self.assertEqual(self.plan(25)["choice"]["due"],"2026-02-17")  # 輸入錯誤不影響原設定
+
+    def test_exam_cli(self):
+        def run(*args):
+            out = subprocess.run([sys.executable,ial.__file__,"--home",str(self.home/"x"),*args],
+                                 capture_output=True,text=True,encoding="utf8")
+            return out.returncode, out.stdout and json.loads(out.stdout), out.stderr
+        later = (date.today()+timedelta(days=30)).isoformat()
+        self.assertEqual(run("exam","英文",later)[1],{"domain":"英文","exam":later,"plan":[]})
+        self.assertIsNone(run("exam","英文")[1]["exam"])
+        code, _, err = run("exam","英文","2020-01-01")
+        self.assertEqual((code,err.strip()),(1,"The exam date must be after today"))

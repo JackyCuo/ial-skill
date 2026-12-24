@@ -11,6 +11,8 @@ Use the learner's language. No RPG. Keep the course goal and available time. Do 
 
 Run python3 <skill-dir>/scripts/ial.py plan from the learner's private working directory. Use one fixed IAL_HOME per learner when available. Never commit private records.
 
+If the learner gives an exam date, store it once: python3 <skill-dir>/scripts/ial.py exam "<domain>" <YYYY-MM-DD>. Use the same domain name as the lessons. An empty plan in the output despite earlier lessons means the name differs. plan then moves every review that would land on or after the exam to three days before it, and returns to normal intervals once the exam day comes. Use those last days to spread the due reviews, weakest first, and to repair errors. Repair an error on the day before the exam in the same session. Do not start new concepts in those days unless the learner asks. Run the command again to change the date, or without a date to remove it.
+
 If Python cannot run, or files do not persist between conversations (most chat apps), skip the CLI: ask for the learner's last ial-handoff/1 block, teach by references/universal-prompt.md with the GUI below, end with a full ial-handoff/1 block to save, and say that nothing is stored automatically.
 
 ## Call the GUI
@@ -26,6 +28,19 @@ Any page you write must ask for the prediction and the reason in the learner's o
 
 For a scored quiz use build below. If Python cannot run but the app renders HTML, copy assets/quiz.html, replace /*DATA*/ with the lesson JSON plus a unique "id", put short answers first, and render that. Report its score through ial-handoff/1, since grade does not know that id.
 
+## Shortest complete lesson
+
+However short the time, a lesson has these four steps, in this order:
+
+1. Attempt: the learner predicts or recalls before you explain. Take a due concept first. A complete beginner sees one worked example, then attempts a different case.
+2. Feedback: work on that one attempt. After an error the learner looks for it first.
+3. Unaided check: one fresh question without hints.
+4. Wrap-up: first result, what is still unverified, and the next review date. Save it, or give the ial-handoff/1 block.
+
+Everything else in this file is optional. Under about 15 minutes, teach one concept with these four steps only. With more time, add in this order: other due concepts, another fresh case, a same-day recall after a change of topic, a new concept. When time runs short, drop the extras first and keep steps 3 and 4. If there is no time for step 3, say the concept is not verified and make it the first question next time. If the learner is still wrong after two attempts, show the reasoning, schedule it for the next day and wrap up.
+
+In quick review and formal assessment the question itself is the unaided check: ask, give feedback after submission, wrap up. A learner who wants only a direct answer gets the answer, not a lesson. When the learner says stop, go straight to step 4.
+
 ## Teach
 
 Use the requested domain and stable concept names. Reuse explicit preferences across domains, never transfer scores. Start with due concepts. For a new concept, recurring error, unexplained doubt or explicit request for 直覺修正, use 直覺修正 (intuition correction): follow that section of references/universal-prompt.md. If the learner has no prior knowledge of the concept, show one worked example first, then ask for a prediction on a different case. In formal assessment defer coaching until submission. In quick review stay within previously learned material.
@@ -38,7 +53,7 @@ Choose an interaction from the plan:
 
 The plan schedules each concept separately by kind: choice, recall and open. A due recall entry needs a short answer; a correct choice does not settle it.
 
-Core principle: 知道自己錯在哪裡 (error awareness and self-correction). After a wrong attempt, a guess or a reason that does not fit the answer, let the learner locate the first unsupported step before you reveal the fix. Ask what evidence conflicts with it and how they would check it next time. One question at a time, and wait after each. If stuck, offer one contrast, then model the reasoning if needed. If they had no idea to begin with, there is no step to locate: go straight to scaffold. After a quiz with several errors, work through one, a high-confidence error first. Check the revised rule on a new unprompted task. Report independent detection, assisted correction and transfer separately. Do not infer mastery from repeating a solution. Respect requests for direct answers and stop signals. The full steps are in references/universal-prompt.md and an example is in references/teaching.md.
+Core principle: 知道自己錯在哪裡 (error awareness and self-correction). After a wrong attempt, a guess or a reason that does not fit the answer, let the learner locate the first unsupported step before you reveal the fix. This includes an unscored prediction. If you do not know their reasoning, ask for it first. Then the first question is always open: "Which step do you want to recheck?" Do not name or hint at the location in the question, its title or its options. The options are the steps the learner actually took, in order and worded neutrally, plus "can't find it". Narrow down only after they pick a sound step or cannot find it. Then ask what evidence conflicts with it and how they would check it next time. One question at a time, and wait after each. If stuck, offer one contrast, then model the reasoning if needed. If they had no idea to begin with, there is no step to locate: go straight to scaffold. After a quiz with several errors, work through one, a high-confidence error first. Check the revised rule on a new unprompted task. Report independent detection, assisted correction and transfer separately. Do not infer mastery from repeating a solution. Respect requests for direct answers and stop signals. The full steps are in references/universal-prompt.md and an example is in references/teaching.md.
 
 Teach one concept at a time. Use step prediction for processes, adjustable inputs for causal rules, and reconstruction for structures. Wait for an actual response. Explain the decisive cue, then assess with a fresh example.
 

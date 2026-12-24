@@ -71,6 +71,27 @@ class RuleTests(unittest.TestCase):
         for part in ('預測', '理由', '操作', '修正後的規則', '信心'):
             self.assertIn(part, re.search(r'可複製的結果文字[^。]*', section)[0])
 
+    def test_shortest_lesson_is_the_same_everywhere(self):
+        skill = SKILL.split('## Shortest complete lesson')[1].split('\n## ')[0]
+        prompt = PROMPT.split('## 3.')[1].split('\n## ')[0]
+        self.assertEqual(re.findall(r'^\d\. ([\w -]+):', skill, re.M),
+                         ['Attempt', 'Feedback', 'Unaided check', 'Wrap-up'])
+        self.assertEqual(re.findall(r'^\d\. \*\*(\w+)\*\*', prompt, re.M),
+                         ['先試', '回饋', '獨立驗收', '結算'])
+        self.assertLess(SKILL.index('## Shortest complete lesson'), SKILL.index('## Teach'))
+        for text, keep, untested, direct in ((skill, 'keep steps 3 and 4', 'not verified', 'direct answer'),
+                                             (prompt, '不能省略獨立驗收和結算', '尚未驗證', '直接解答')):
+            for phrase in (keep, untested, direct, '15'):
+                self.assertIn(phrase, text)
+
+    def test_exam_rule_matches_engine(self):
+        self.assertEqual(ial.EXAM_BUFFER, 3)
+        self.assertRegex(SKILL, r'ial\.py exam .*three days before')
+        for text in (PROMPT, *((ROOT / p).read_text('utf8') for p in ('README.md', 'docs/05-diagrams.md'))):
+            self.assertIn('提前到考前 3 天', text)
+        self.assertIn('three days before', (ROOT / 'README.en.md').read_text('utf8'))
+        self.assertIn('exam_date', json.loads(re.search(r'```json\n(.*?)```', PROMPT, re.S)[1]))
+
     def test_learner_locates_the_error_first(self):
         core = PROMPT.split('## 核心理念')[1].split('\n## ')[0]
         steps = re.findall(r'^\d\. \*\*(\w+)\*\*', core, re.M)
@@ -79,6 +100,13 @@ class RuleTests(unittest.TestCase):
         self.assertRegex(PROMPT.split('## 3.')[1], r'答錯先照「知道自己錯在哪裡」')
         self.assertRegex(SKILL, r'- scaffold:.*look for the error first')
         self.assertRegex(SKILL, r'locate the first unsupported step before you reveal')
+        locate = re.search(r'^1\. \*\*定位.*', core, re.M)[0]
+        for text, ask, hidden, options in (
+                (SKILL, 'Which step do you want to recheck?', r'Do not name or hint at the location in the question, its title or its options', "can't find it"),
+                (locate, '你最想重新檢查哪一步？', r'不點名位置：題目、標題和選項都不能暗示', '找不到')):
+            self.assertIn(ask, text)
+            self.assertRegex(text, hidden)
+            self.assertIn(options, text)
         for text in (SKILL, core):  # 要求直接解答、一開始就不會，都不能硬問
             self.assertRegex(text, r'direct answers|直接解答')
             self.assertRegex(text, r'no step to locate|沒有錯步可找')

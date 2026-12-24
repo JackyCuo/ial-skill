@@ -10,6 +10,7 @@ from uuid import uuid4
 MODES = ('practice', 'formal', 'repair', 'delayed')
 METHODS = (None, 'contrast', 'simulation', 'example')
 CONFIDENCE = (None, 'high', 'low', 'guess')
+EXAM_BUFFER = 3  # Days kept before an exam to spread the last reviews and repair errors.
 # Full-width forms only. NFKC would also turn 10² into 102. Keep in step with plain() in quiz.html.
 HALF_WIDTH = {c: c - 0xFEE0 for c in range(0xFF01, 0xFF5F)} | {0x3000: ' '}
 
@@ -84,6 +85,7 @@ def connect(root):
         CREATE TABLE IF NOT EXISTS voids(
             id TEXT NOT NULL, item INTEGER NOT NULL, day TEXT NOT NULL, reason TEXT NOT NULL,
             PRIMARY KEY(id, item));
+        CREATE TABLE IF NOT EXISTS exams(domain TEXT PRIMARY KEY, day TEXT NOT NULL);
     """)
     return db
 
@@ -157,10 +159,26 @@ def void(db, uid, number, reason, today):
     return {'id': uid, 'voided': numbers}
 
 
+def set_exam(db, domain, day, today):
+    """Keep one exam date per domain. No date removes it."""
+    require(label(domain), 'Missing domain')
+    if day:
+        day = date.fromisoformat(day)
+        require(day > today, 'The exam date must be after today')
+    with db:
+        db.execute('DELETE FROM exams WHERE domain=?', (domain,))
+        if day:
+            db.execute('INSERT INTO exams VALUES (?,?)', (domain, day.isoformat()))
+    # An empty plan here can mean that the domain is spelled differently in the log.
+    return {'domain': domain, 'exam': day and day.isoformat(),
+            'plan': [s for s in report(db, today)['plan'] if s['domain'] == domain]}
+
+
 def report(db, today):
     totals, memory, taught, evidence = {}, {}, {}, {}
     breakdown, lessons, checks = {}, {}, {}
     voided = set(db.execute('SELECT id, item FROM voids'))
+    exams = dict(db.execute('SELECT domain, day FROM exams'))
     rows = db.execute("""SELECT attempts.id, day, body, answers FROM attempts JOIN quizzes USING(id)
                          ORDER BY day, attempts.rowid""")
     for uid, day, body, response in rows:
@@ -207,6 +225,9 @@ def report(db, today):
             # Recognition, recall and open work are scheduled apart: one cannot vouch for another.
             state = memory.setdefault((*pair, kind), dict(domain=domain, concept=pair[1],
                                                           kind=kind, streak=0))
+            exam = exams.get(domain)
+            if exam and exam <= day and 'due' in state:
+                state['due'] = state['full']  # The exam is over: back to the normal interval.
             if ok and mode in ('practice', 'repair') and 'due' in state:
                 continue  # Practice success proves little; practice errors count below.
             checked = mode == 'delayed' and state.get('due', '9999') <= day
@@ -222,18 +243,28 @@ def report(db, today):
             else:
                 if state.get('due') and not checked:
                     continue  # Early success cannot postpone a scheduled check.
-                if checked:
+                if checked and state['full'] <= day:  # A check pulled in by an exam proves less.
                     state['streak'] = min(4, state['streak'] + 1)
                 # Choices alone never show recall, so ask for it before a new setting.
                 action = 'recall' if kind == 'choice' else 'transfer'
             interval = (1, 3, 7, 14, 30)[state['streak']]
-            due = (date.fromisoformat(day) + timedelta(days=interval)).isoformat()
+            due = full = (date.fromisoformat(day) + timedelta(days=interval)).isoformat()
+            if exam and due >= exam:
+                last_call = (date.fromisoformat(exam) - timedelta(days=EXAM_BUFFER)).isoformat()
+                due = last_call if day < last_call else due
             if state.get('due', '') > day:
-                due = min(due, state['due'])
+                due, full = min(due, state['due']), min(full, state['full'])
             if state.get('last') == day:
                 priority = ['contrast', 'scaffold', 'recall', 'transfer']
                 action = min([action, state['action']], key=priority.index)
-            state.update(last=day, action=action, due=due, ready=due <= today.isoformat())
+            state.update(last=day, action=action, due=due, full=full)
+    for state in memory.values():
+        full, exam = state.pop('full'), exams.get(state['domain'])
+        if exam and exam <= today.isoformat():
+            state['due'] = full
+        elif exam:
+            state['exam'] = exam
+        state['ready'] = state['due'] <= today.isoformat()
     return dict(scores=totals, method_evidence=evidence,
                 by_task=list(breakdown.values()), cross_day=list(checks.values()),
                 plan=sorted(memory.values(), key=lambda s: s['due']))
@@ -251,6 +282,9 @@ def main():
     cancel.add_argument('id')
     cancel.add_argument('--item', type=int, help='question number, default all')
     cancel.add_argument('--reason', required=True)
+    exam = commands.add_parser('exam')
+    exam.add_argument('domain')
+    exam.add_argument('day', nargs='?', help='YYYY-MM-DD, omit to remove')
     commands.add_parser('plan')
     args = parser.parse_args()
     db = connect(args.home)
@@ -267,6 +301,8 @@ def main():
         result = record(db, json.loads(args.event.read_text('utf8')), date.today())
     elif args.cmd == 'void':
         result = void(db, args.id, args.item, args.reason, date.today())
+    elif args.cmd == 'exam':
+        result = set_exam(db, args.domain, args.day, date.today())
     else:
         result = report(db, date.today())
     print(json.dumps(result, ensure_ascii=False, indent=2))

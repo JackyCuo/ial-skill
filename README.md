@@ -26,7 +26,7 @@ A domain-agnostic, interactive and adaptive learning engine for AI agents.
 
 「物塊重四倍，來回也要花四倍時間嗎？」先選答案，再選理由。拖動滑桿比較 1、4、9 kg 的週期，重新選出能解釋觀察的規則。最後反過來把物塊變輕，測試這條規則能否用在新情境。
 
-答錯時，AI 先讓你自己找出哪一步要重新檢查，再給對照或示範，最後換新題驗證。你也可以隨時要求直接解答。
+答錯時，AI 先問你想重新檢查哪一步，不直接點名錯在哪裡，再給對照或示範，最後換新題驗證。你也可以隨時要求直接解答。
 
 完整步驟見[通用 Prompt 的直覺修正](skills/ial-skill/references/universal-prompt.md#直覺修正)。
 
@@ -49,6 +49,8 @@ flowchart TD
     F -->|能| H["安排跨日驗證"]
     H -.->|下次學習| B
 ```
+
+時間再短，一堂課也有四步：**先試、回饋、獨立驗收、結算**。其餘依時間增減。
 
 ## AI 會叫出互動介面
 
@@ -138,6 +140,14 @@ python3 skills/ial-skill/scripts/ial.py plan
 python3 -m unittest discover -s tests -v
 node tests/quiz.cjs && node tests/demo.cjs
 ```
+
+### 設定考試日期
+
+```sh
+python3 skills/ial-skill/scripts/ial.py exam "英文" 2027-01-20
+```
+
+科目名稱要和測驗的 `domain` 相同。原本會排到考試當天或之後的複習，自動提前到考前 3 天，留時間分散複習和修復錯誤。考試當天起恢復原本間隔。再執行一次可改日期，省略日期則取消。
 
 ### 登記開放題
 

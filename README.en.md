@@ -28,7 +28,7 @@ The prompt, quiz page and demo are written in Traditional Chinese. The instructi
 
 "If the block is four times heavier, does each swing take four times as long?" Pick an answer, then a reason. Drag the slider to compare the periods at 1, 4 and 9 kg, and choose the rule that explains what you saw. Then switch to a lighter block and test whether the rule still works.
 
-After a wrong answer, the AI first lets you look for the step to recheck, then offers a comparison or an example, and finally checks with a new question. You can ask for the direct answer at any time.
+After a wrong answer, the AI first asks which step you want to recheck, without pointing to the error, then offers a comparison or an example, and finally checks with a new question. You can ask for the direct answer at any time.
 
 The full steps are in the [intuition correction section of the universal prompt](skills/ial-skill/references/universal-prompt.md#直覺修正).
 
@@ -51,6 +51,8 @@ flowchart TD
     F -->|Yes| H["Schedule a check on a later day"]
     H -.->|Next session| B
 ```
+
+However short, a lesson has four steps: **attempt, feedback, unaided check, wrap-up**. Everything else depends on the time available.
 
 ## The AI uses the interface
 
@@ -140,6 +142,14 @@ python3 skills/ial-skill/scripts/ial.py plan
 python3 -m unittest discover -s tests -v
 node tests/quiz.cjs && node tests/demo.cjs
 ```
+
+### Set an exam date
+
+```sh
+python3 skills/ial-skill/scripts/ial.py exam "English" 2027-01-20
+```
+
+The subject must match the `domain` used in the quizzes. Reviews that would land on or after the exam move to three days before it, which leaves time to spread them out and repair errors. Normal intervals return on the exam day. Run it again to change the date, or leave out the date to remove it.
 
 ### Register open-ended work
 
