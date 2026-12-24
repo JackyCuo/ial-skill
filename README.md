@@ -1,4 +1,4 @@
-# IAL SKILL v0.4.0
+# IAL SKILL v0.5.0
 
 **Interactive Adaptive Learning Skill · 互動式自適應學習技能**
 
@@ -9,9 +9,16 @@ A domain-agnostic, interactive and adaptive learning engine for AI agents.
 - **L · Learning 學習**　分開驗證看得懂、想得起來，以及換個例子會不會用。
 - **SKILL 技能**　把上述教學流程、離線互動教材與本機紀錄工具封裝成 Codex 可調用的技能。
 
-## 網頁 Demo · 彈簧實驗室
+## 網頁 Demo · 四種教學方式
 
-**[線上體驗彈簧實驗室](https://jackycuo.github.io/ial-skill/)** · 離線使用可下載 [demo/index.html](demo/index.html) 後以瀏覽器開啟。重新整理即清除本輪紀錄。
+**[線上體驗四種教法](https://jackycuo.github.io/ial-skill/)** · 離線使用可下載 [demo/index.html](demo/index.html) 後以瀏覽器開啟。重新整理即清除本輪紀錄。
+
+| 科目 | 教法 | 動手做 |
+|---|---|---|
+| 物理 | 直覺修正 | 比較預測和彈簧週期 |
+| 計概 | 逐步追蹤 | 每次移動一個 byte，找出位移歸零的位置 |
+| 英文 | 最小差異對照 | 切換兩個名詞的單複數，看哪個會改變動詞 |
+| 西洋史 | 史料交叉比對 | 閱讀兩份自編材料，判斷結論的證據範圍 |
 
 ## 直覺修正
 

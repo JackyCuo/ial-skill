@@ -15,3 +15,25 @@ else{period(5);assert.ok(id('desc').textContent.endsWith('獨立驗收 1/1'))}
 go.onclick()
 }
 answer(1);id('reset').onclick();period(2);assert.ok(go.disabled);console.log('36 demo routes + reset OK')
+// Exercise the three subject lessons with the same lightweight DOM.
+Element.prototype.insertBefore=function(el,b){this.children.splice(this.children.indexOf(b),0,el)}
+Element.prototype.querySelector=function(k){return id(k)}
+Object.defineProperty(Element.prototype,'innerHTML',{set(value){this.children=[];this.html=value}})
+id('.layout').style={}
+id('va').stepUp=function(){this.value++}
+require("vm").runInNewContext(html.split("<script>")[2].split("</script>")[0],ctx)
+for(const [i,keys,correct,retry] of [[1,['next'],0,1],[2,['noun','extra'],1,2],[3,['merchant','worker'],2,0]]){
+ for(const pass of [true,false]){
+ id('va').value=1023
+ id('methods').children[i].onclick()
+ const card=id('card'),start=card.children[0]
+ assert.ok(start.disabled)
+ keys.forEach(k=>id(k).onclick())
+ assert.equal(start.disabled,false)
+ start.onclick()
+ card.children[pass?correct:(correct+1)%3].onclick()
+ if(!pass){card.children[0].onclick();card.children[retry].onclick()}
+ assert.ok(card.html.includes(pass?'首次 1/1':'首次 0/1 · 修復 1/1'))
+ }
+}
+console.log('6 subject routes OK')
