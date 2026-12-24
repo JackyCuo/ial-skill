@@ -67,3 +67,24 @@ class TestIAL(unittest.TestCase):
         result=ial.report(self.db,self.day+timedelta(days=2))
         self.assertEqual(result["plan"][0]["due"],"2026-01-05")
         self.assertIsNone(result["trial_method"])
+
+    def test_recall(self):
+        self.lesson = json.loads((root / "examples/recall.json").read_text("utf8"))
+        ial.validate(self.lesson)
+        self.submit("a","formal",[[" are ","high"],[1,"high"]])
+        self.submit("b","delayed",[[-1,None],[0,None]],1)
+        self.submit("c","delayed",[["is","high"],[0,None]],7)
+        result=ial.report(self.db,self.day+timedelta(days=7))
+        self.assertEqual(result["scores"]["英文"]["formal"],[1,2])
+        self.assertEqual(result["by_task"][1]["high_errors"],1)
+        self.assertEqual([(r["days"],r["kind"],r["hits"]) for r in result["cross_day"]],
+                         [(1,"recall",0),(1,"choice",1),(7,"recall",0),(7,"choice",1)])
+
+    def test_recall_validation(self):
+        self.lesson = json.loads((root / "examples/recall.json").read_text("utf8"))
+        for i,invalid in enumerate(["  ",None,False,-1.0,1]):
+            with self.assertRaises(ValueError):
+                self.submit(str(i),"formal",[[invalid,None],[0,None]])
+        self.lesson["items"][0]["key"]=0
+        with self.assertRaises(ValueError):
+            ial.validate(self.lesson)

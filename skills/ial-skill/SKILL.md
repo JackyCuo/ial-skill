@@ -29,3 +29,9 @@ Use 1–6 unambiguous questions. Keys are zero-based. Keep practice, formal, rep
 ## Adapt teaching across subjects
 
 For a new concept with no stronger local evidence, try plan.trial_method when relevant. For formal or repair items, optionally tag the lesson with the actual teaching method used just before the quiz: "method":"simulation" for a variable change, "contrast" for paired cases, or "example" for a worked example. Split mixed methods into separate builds. Use a new delayed quiz on a later day with the same domain and concept. Never assume that a method caused the difference or that a new subject is already mastered.
+
+## Independent retrieval
+
+For precise terms, replace choices/key with "accept":["TLS","tls"]. Put the short answer first so choices cannot cue it. Only surrounding whitespace is ignored. Explicitly list acceptable variants. Keep open explanations out of auto-grading. If an item is ambiguous, flag it before interpreting scores.
+
+Read plan.by_task to distinguish recall from choice. An excess of high_errors calls for comparison, not more of the same quiz. Read plan.cross_day by days since last non-delayed activity, domain and response format. The denominator is completed questions, including repeat probes. Do not report these groups as independent experiments. No data means unknown.

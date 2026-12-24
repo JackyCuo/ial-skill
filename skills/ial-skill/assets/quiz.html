@@ -9,6 +9,7 @@ button{width:100%}button[aria-pressed=true],a,#next{background:#126354;color:whi
 button:disabled{opacity:.45}nav,aside{display:flex;gap:8px}aside button{padding:9px;text-align:center;font-size:15px}
 small{display:block;margin:22px 0 6px}progress,textarea{width:100%;accent-color:#168375}
 textarea{height:90px}main{overflow-wrap:anywhere}
+input{box-sizing:border-box;width:100%;font:inherit;border:1px solid #75998e;border-radius:10px;padding:12px}
 </style>
 <header>IAL / SKILL</header><main id="app"></main>
 <script>
@@ -42,8 +43,26 @@ function show(){
     a[0]=j
     show()
   }
-  q.choices.forEach((x,j)=>button(card,String.fromCharCode(65+j)+'　'+x,()=>choose(j),a[0]===j))
-  button(card,'想不起來',()=>choose(-1),a[0]===-1)
+  if(q.accept){
+    const field=add(card,'input','')
+    field.setAttribute('aria-label','無提示短答')
+    field.placeholder='直接輸入答案，注意大小寫'
+    field.autocomplete='off'
+    field.autocapitalize='off'
+    field.spellcheck=false
+    field.value=typeof a[0]==='string'?a[0]:''
+    field.oninput=()=>{
+      a[0]=field.value.trim()||null
+      a[1]=null
+      next.disabled=a[0]===null
+      unknown.setAttribute('aria-pressed',false)
+      for(const b of c.children){
+        b.disabled=next.disabled
+        b.setAttribute('aria-pressed',false)
+      }
+    }
+  }else q.choices.forEach((x,j)=>button(card,String.fromCharCode(65+j)+'　'+x,()=>choose(j),a[0]===j))
+  const unknown=button(card,'想不起來',()=>choose(-1),a[0]===-1)
   add(card,'small','作答信心（選填）')
   const c=add(card,'aside','')
   ;['確定','不確定','猜的'].forEach((x,j)=>{
@@ -56,9 +75,12 @@ function show(){
   next.id='next'
   next.disabled=a[0]===null
 }
+function correct(q,pick){
+  return q.accept?q.accept.includes(pick):pick===q.key
+}
 function finish(){
   app.replaceChildren()
-  const total=quiz.items.filter((q,j)=>answers[j][0]===q.key).length
+  const total=quiz.items.filter((q,j)=>correct(q,answers[j][0])).length
   add(app,'h1','本輪答對 '+total+' / '+answers.length+' 題')
   add(app,'p','下載紀錄或複製下方文字交給 Codex 登記。')
   const data=JSON.stringify({id:quiz.id,answers})
@@ -74,8 +96,8 @@ function finish(){
   })
   quiz.items.forEach((q,j)=>{
     const s=add(app,'article',''),pick=answers[j][0]
-    add(s,'strong',(pick===q.key?'答對':'待修復')+' · '+q.prompt)
-    add(s,'p','你的回答：'+(q.choices[pick]??'想不起來')+' ｜ 正解：'+q.choices[q.key])
+    add(s,'strong',(correct(q,pick)?'答對':'待修復')+' · '+q.prompt)
+    add(s,'p','你的回答：'+(pick===-1?'想不起來':q.accept?pick:q.choices[pick])+' ｜ 正解：'+(q.accept?q.accept.join(' / '):q.choices[q.key]))
     add(s,'div',q.why)
   })
 }

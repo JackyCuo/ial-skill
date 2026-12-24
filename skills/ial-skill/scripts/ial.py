@@ -19,6 +19,12 @@ def label(s):
     return isinstance(s, str) and bool(s.strip())
 
 
+def is_correct(q, pick):
+    if 'accept' in q:
+        return isinstance(pick, str) and pick.strip() in q['accept']
+    return pick == q['key']
+
+
 def validate(lesson):
     require(isinstance(lesson, dict) and label(lesson.get('domain')), 'Missing domain')
     require(lesson.get('mode') in MODES, 'Unknown mode')
@@ -29,6 +35,12 @@ def validate(lesson):
     for q in items:
         require(isinstance(q, dict) and all(label(q.get(k)) for k in
                 ('concept', 'prompt', 'why')), 'Missing concept, prompt or why')
+        if 'accept' in q:
+            accepted = q['accept']
+            require('choices' not in q and 'key' not in q and isinstance(accepted, list)
+                    and accepted and all(label(x) and x == x.strip() for x in accepted),
+                    'Recall needs an explicit list of accepted strings')
+            continue
         choices = q.get('choices')
         require(isinstance(choices, list) and 2 <= len(choices) <= 6
                 and all(map(label, choices)) and len(set(x.strip() for x in choices))
@@ -69,9 +81,12 @@ def grade(db, response, today):
     for q, pair in zip(quiz['items'], answers):
         require(isinstance(pair, list) and len(pair) == 2, 'Malformed answer')
         pick, confidence = pair
-        require(type(pick) is int and -1 <= pick < len(q['choices']), 'Invalid selection')
+        if 'accept' in q:
+            require(label(pick) or (type(pick) is int and pick == -1), 'Invalid recall')
+        else:
+            require(type(pick) is int and -1 <= pick < len(q['choices']), 'Invalid selection')
         require(confidence in (None, 'high', 'low', 'guess'), 'Invalid confidence')
-        results.append(pick == q['key'])
+        results.append(is_correct(q, pick))
     with db:
         db.execute('INSERT INTO attempts VALUES (?,?,?)',
                    (uid, today.isoformat(), json.dumps(answers)))
@@ -80,6 +95,7 @@ def grade(db, response, today):
 
 def report(db, today):
     totals, memory, taught, evidence = {}, {}, {}, {}
+    breakdown, lessons, checks = {}, {}, {}
     rows = db.execute("""SELECT day, body, answers FROM attempts JOIN quizzes USING(id)
                          ORDER BY day, attempts.rowid""")
     for day, body, response in rows:
@@ -87,10 +103,28 @@ def report(db, today):
         domain, mode = quiz['domain'], quiz['mode']
         counts = totals.setdefault(domain, {}).setdefault(mode, [0, 0])
         for q, (pick, conf) in zip(quiz['items'], json.loads(response)):
-            ok = pick == q['key']
+            ok = is_correct(q, pick)
             counts[0] += int(ok)
             counts[1] += 1
             pair = domain, q['concept']
+            kind = 'recall' if 'accept' in q else 'choice'
+            key = domain, mode, kind
+            stat = breakdown.setdefault(key, dict(domain=domain, mode=mode, kind=kind,
+                                                   hits=0, n=0, high=0, high_errors=0))
+            stat['n'] += 1
+            stat['hits'] += int(ok)
+            stat['high'] += int(conf == 'high')
+            stat['high_errors'] += int(conf == 'high' and not ok)
+            if mode != 'delayed':
+                lessons[pair] = date.fromisoformat(day)
+            elif pair in lessons:
+                gap = (date.fromisoformat(day) - lessons[pair]).days
+                if gap > 0:
+                    group = domain, gap, kind
+                    check = checks.setdefault(group, dict(domain=domain, days=gap,
+                                                           kind=kind, hits=0, n=0))
+                    check['hits'] += int(ok)
+                    check['n'] += 1
             # Attribute only the first cross-day check after an explicit lesson.
             if mode == 'delayed' and pair in taught and taught[pair][0] < day:
                 _, method = taught.pop(pair)
@@ -127,6 +161,7 @@ def report(db, today):
         if rates[first] - rates[second] >= 0.10:
             candidate = first
     return dict(scores=totals, method_evidence=evidence, trial_method=candidate,
+                by_task=list(breakdown.values()), cross_day=list(checks.values()),
                 plan=sorted(memory.values(), key=lambda s: s['due']))
 
 

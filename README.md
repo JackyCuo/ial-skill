@@ -42,3 +42,13 @@ python3 -m unittest discover -s tests -v
 3. [如何驗證保留與遷移](docs/03-evaluation.md)
 
 本專案以可追溯的規則調整教學。尚無正式對照研究證明特定方法對所有人有效。
+
+## v0.2.0 · 分開看辨認與回想
+
+[英文混合範例](examples/recall.json) 先做無提示短答，再點選。短答欄位 `accept` 只接受列出的字串，忽略首尾空白，保留大小寫。請把合理拼法列完整。申論另評。選擇題使用從 0 開始的 `key`。每題一分，明確選「想不起來」記零分，未完成不能送出。
+
+- `scores` 按科目及練習 practice、正式 formal、修復 repair、延遲 delayed 分列 [答對, 總題數]。
+- `by_task` 拆開 choice 與 recall，另列 high_errors / high。未填信心不納入 high。
+- `cross_day` 依本機登記日距最近一次非 delayed 活動的日數分組。按題次計算，可能重複測到同一概念。缺乏先前活動或同日測驗不列入。
+- `plan` 依答題與信心安排對照、引導、回想、遷移。間隔 1、3、7、14、30 天，只有到期的 delayed 成功才延長。
+- 可用 method 註明實際教法 contrast、simulation 或 example。每次非延遲活動後的首次跨日答題納入 method_evidence，猜對不算策略成功。至少兩種方法各有五筆、領先至少 10 個百分點才產生 trial_method。此推薦混合領域和題型，僅供試用，不能推論效果。

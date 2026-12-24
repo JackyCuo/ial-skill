@@ -1,0 +1,9 @@
+{
+  "domain": "英文",
+  "mode": "formal",
+  "method": "contrast",
+  "items": [
+    {"concept":"主詞動詞一致","prompt":"The doors ___ open. 請填入 be 動詞的現在式。","accept":["are","ARE","Are"],"why":"doors 是複數，現在式用 are。"},
+    {"concept":"主詞動詞一致","prompt":"The key to the cabinets ___ missing.","choices":["is","are"],"key":0,"why":"主詞核心是單數 key，cabinets 位於介系詞片語中。"}
+  ]
+}
