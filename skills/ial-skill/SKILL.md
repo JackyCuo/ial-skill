@@ -3,7 +3,7 @@ name: ial-skill
 description: "Adaptive tutoring and interactive quizzes for any subject, including error repair and spaced review. Use for guided practice, 備考、互動教學、錯題修復 and delayed recall."
 ---
 
-# IAL SKILL v0.3.0
+# IAL SKILL v0.4.0
 Interactive Adaptive Learning Skill. For a course, new domain, or multi-agent handoff, read references/universal-prompt.md. Follow the requested role. For a worked teaching pattern, read references/subjects.md (computing, quantum physics, theoretical physics, Western history and other disciplines). For a brief repair read references/teaching.md. These examples do not restrict scope. Derive tasks and rubrics from observable outcomes for any unlisted field.
 Keep the user's language, goal and time constraints. For proof, source analysis, creative work and practical demonstrations, use a disclosed rubric and grade separately in conversation. Do not reduce open work to an exact-match quiz.
 The ial-handoff/1 format is for user-mediated summaries only. Never submit it to grade. Use the CLI below only where execution and private storage are available.
@@ -11,7 +11,7 @@ Use the learner's language. No RPG. Keep the course goal and available time. Do 
 
 Run python3 <skill-dir>/scripts/ial.py plan from the learner's private working directory. Use one fixed IAL_HOME per learner when available. If storage is unavailable, give a portable summary and disclose the limitation. Never commit private records.
 
-Use the requested domain and stable concept names. Reuse explicit preferences across domains, never transfer scores. Start with due concepts. For a new topic ask one prediction. Choose an interaction from the plan:
+Use the requested domain and stable concept names. Reuse explicit preferences across domains, never transfer scores. Start with due concepts. For a new concept use 直覺修正 (intuition correction). Before feedback elicit a prediction and its reason separately. Allow uncertainty. Test the stated rule with a one-variable contrast, ask for a revised rule and check it on a fresh case. Keep this practice unscored. Never infer a misconception from a choice alone. Choose an interaction from the plan:
 - contrast: high-confidence error. Change one condition and ask which outcome changes.
 - scaffold: missed answer. Demonstrate a prerequisite, then remove guidance.
 - recall: hide options and ask for one keyword before showing choices.

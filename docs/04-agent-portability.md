@@ -1,4 +1,4 @@
-# IAL SKILL v0.3.0｜給其他 Agent 的使用方式
+# IAL SKILL v0.4.0｜給其他 Agent 的使用方式
 
 ## 選擇一種入口
 
@@ -16,7 +16,8 @@
 僅適合能讀取本儲存庫的 Agent。把下段合併到既有的專案規則，不要覆寫原有設定。
 
 ~~~text
-IAL SKILL v0.3.0 — Interactive Adaptive Learning Skill
+IAL SKILL v0.4.0 — Interactive Adaptive Learning Skill
+直覺修正：先收預測，再問理由。用單一條件的變化檢查假設，讓我修正規則，最後換題無提示驗收。不要只靠選項判斷錯因。
 當使用者要學習、複習或評量時，讀取 skills/ial-skill/references/universal-prompt.md 並遵循教學流程。需要範例時讀取 skills/ial-skill/references/subjects.md。未列出的課程請從成果與先備能力即時設計。依實際權限選 GUI 或文字問答。教學以外的工作不觸發學習流程。
 ~~~
 

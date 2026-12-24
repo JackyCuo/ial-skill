@@ -1,4 +1,4 @@
-# IAL SKILL v0.3.3
+# IAL SKILL v0.4.0
 
 **Interactive Adaptive Learning Skill · 互動式自適應學習技能**
 
@@ -11,9 +11,26 @@ A domain-agnostic, interactive and adaptive learning engine for AI agents.
 
 ## 網頁 Demo · 彈簧實驗室
 
-打開 [demo/index.html](demo/index.html)，在 GitHub 按 **Download raw file**，用瀏覽器開啟下載的檔案。無須安裝、登入或連網。
+**[線上體驗彈簧實驗室](https://jackycuo.github.io/ial-skill/)** · 離線使用可下載 [demo/index.html](demo/index.html) 後以瀏覽器開啟。重新整理即清除本輪紀錄。
 
-先猜物塊變重後的振動週期，再拖動滑桿，讓物塊剛好每 6 秒來回一次。最後換一條更硬的彈簧，看看能不能用同一個原理解題。答錯時會追加對照練習，首次驗收與修復分開計分。重新整理後清除本輪紀錄。
+## 直覺修正
+
+「物塊重四倍，來回也要花四倍時間嗎？」先選答案，再選理由。拖動滑桿比較 1、4、9 kg 的週期，重新選出能解釋觀察的規則。最後反過來把物塊變輕，測試這條規則能否用在新情境。
+
+```mermaid
+flowchart TD
+    A[先預測再說理由] --> B{有明確依據嗎}
+    B -->|有| C[只改一個條件檢查假設]
+    B -->|還沒有| D[觀察一組示範]
+    C --> E[用自己的話修正規則]
+    D --> E
+    E --> F{換題後能獨立判斷嗎}
+    F -->|仍有疑慮| G[找出最難接受的一步]
+    G --> C
+    F -->|可以| H[隔天再驗證]
+```
+
+通用 Prompt 可追問自述理由。網頁示範使用預設選項，沒有自動判讀自由文字或跨日追蹤。預測與修正不計分，首次驗收和修復成績分開保留。
 
 ## 一堂課如何運作
 
