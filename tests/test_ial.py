@@ -2,7 +2,7 @@ import json, sys, sqlite3, tempfile, unittest
 from datetime import date, timedelta
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / "skills/ial-core/scripts"))
+sys.path.insert(0, str(root / "skills/ial-skill/scripts"))
 import ial
 
 class TestIAL(unittest.TestCase):

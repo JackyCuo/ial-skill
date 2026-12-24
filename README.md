@@ -1,33 +1,44 @@
-# IAL Core · 0.1.0
+# IAL SKILL
+
+**Interactive Adaptive Learning Skill · 互動式自適應學習技能**
 
 A domain-agnostic, interactive and adaptive learning engine for AI agents.
 
-跨領域 Codex 教學 Skill。用一個微型情境引導預測，再用不同案例獨立驗收。Python 3.10+，僅標準函式庫。
+- **I · Interactive 互動**　先預測、改條件、觀察差異。每次操作都要讓學習者做出判斷。
+- **A · Adaptive 自適應**　用實際錯誤、信心與跨日表現，決定下一次要補基礎、做對照或換情境。
+- **L · Learning 學習**　分開驗證看得懂、想得起來，以及換個例子會不會用。
+- **SKILL 技能**　把上述教學流程、離線互動教材與本機紀錄工具封裝成 Codex 可調用的技能。
 
-## 試跑
+## 在 Codex 使用
+
+把 [skills/ial-skill](skills/ial-skill) 整個目錄複製到目標專案的 `.agents/skills/`。從舊版移植時，確認自己的修改已備份，再停用舊的 `ial-core` 副本，避免兩個版本同時觸發。保留原本的學習資料目錄即可續用。
+
+在新的工作階段試用：
+
+> $ial-skill 用 15 分鐘教我機會成本。先讓我做選擇，再換一個情境，最後測試我能不能自己說出原因。
+
+## 離線試跑
+
+需要 Python 3.10 以上，只使用標準函式庫。從專案根目錄執行：
 
 ```sh
-python3 skills/ial-core/scripts/ial.py build examples/demo.json
-# 用瀏覽器開啟輸出的 HTML，作答後下載 JSON
-python3 skills/ial-core/scripts/ial.py grade <下載的作答檔>
-python3 skills/ial-core/scripts/ial.py plan
-python3 -m unittest discover -s tests
+python3 skills/ial-skill/scripts/ial.py build examples/demo.json
 ```
 
-## 移植
+在瀏覽器開啟印出的 HTML 檔，完成測驗後下載作答檔。將下方路徑替換為實際檔名。
 
-把 skills/ial-core 整個目錄放入目標專案 .agents/skills/ 下。避免覆蓋既有版本。開新工作階段試用「$ial-core 我想用 15 分鐘理解機會成本，先做一題情境預測」。
+```sh
+python3 skills/ial-skill/scripts/ial.py grade "/path/to/result.answers.json"
+python3 skills/ial-skill/scripts/ial.py plan
+python3 -m unittest discover -s tests -v
+```
 
-預設 .ial/study.db 保存單一使用者的題目與答案。可設 IAL_HOME 指向固定的私人目錄。備份時停止寫入再複製整個資料夾。資料未加密，不要發布。頁面離線運作，內含答案，適用自學。提交後需把下載檔交給 Codex。日期採本機登記日。
+私人紀錄預設存在工作目錄的 `.ial/study.db`。跨專案使用時為同一人設定固定的 `IAL_HOME`，不同人請分開。停止寫入後備份整個資料目錄。資料未加密，請勿提交到 Git。離線 HTML 內含答案，適合自學。作答後需匯入，沒有背景同步。
 
-plan 按領域和模式分開顯示 [答對, 總題數]。依信心及錯誤切換對照、引導、回想與遷移。複習間隔 1、3、7、14、30 天。到期 delayed 成功才延長，猜測與錯誤縮短。未實作跨裝置同步或模型再訓練。
+## 研究與實作順序
 
-## 怎麼調整教法
+1. [從個人觀察建立研究問題](docs/01-observations.md)
+2. [把研究問題轉成跨科教學流程](skills/ial-skill/references/teaching.md)
+3. [如何驗證保留與遷移](docs/03-evaluation.md)
 
-在題組 JSON 最外層選填 `"method":"contrast"`、`"simulation"` 或 `"example"`，標示實際採用的對照、模擬或例題教學。這是給教師的紀錄欄位。內建 GUI 提供單選、信心標記、逐題解析與答案匯出，模擬教材由 Codex 視需要另做。
-
-沿用同一 domain 和 concept，隔天以新題組選擇 delayed。每次教學後，只取第一次跨日驗證，猜對不列為策略成功。plan 的 method_evidence 跨科累計 [非猜測答對, 已驗證]。至少兩種方法各有五筆且前兩名相差至少 10 個百分點，才建議下一輪試用 trial_method。這是探索規則，沒有控制題目難度，不能推論因果。
-
-## 開發驗證
-
-`python3 -m unittest discover -s tests -v` 驗證計分、拒絕重複登記、不完整答案、HTML 文字安全、提前複習與跨科統計。題組格式見 examples/demo.json。每次 build 會產生新的測驗 ID。
+本專案以可追溯的規則調整教學。尚無正式對照研究證明特定方法對所有人有效。

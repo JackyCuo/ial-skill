@@ -1,9 +1,10 @@
 ---
-name: ial-core
+name: ial-skill
 description: "Adaptive tutoring and interactive quizzes for any subject, including error repair and spaced review. Use for guided practice, 備考、互動教學、錯題修復 and delayed recall."
 ---
 
-# IAL Core
+# IAL SKILL
+Interactive Adaptive Learning Skill. Read references/teaching.md when designing a lesson, adapting across domains, or repairing repeated errors.
 Use the learner's language. No RPG. Keep the course goal and available time. Do not schedule meals. Stop for wrap-up when requested.
 
 Run python3 <skill-dir>/scripts/ial.py plan from the learner's private working directory. Use one fixed IAL_HOME per learner when available. If storage is unavailable, give a portable summary and disclose the limitation. Never commit private records.
