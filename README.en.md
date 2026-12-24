@@ -11,18 +11,18 @@ A teaching skill for AI agents. It works for any subject and asks learners to pr
 - **L · Learning**: Recognizing an answer, recalling it and using it in a new case are checked separately.
 - **SKILL**: The teaching flow, an offline quiz page and a local study log, packaged in a format many AI agents can read.
 
-The prompt, quiz page and demo are written in Traditional Chinese. The instructions tell the AI to teach in the learner's own language, but the quiz page buttons stay in Chinese.
+The prompt and demo are written in Traditional Chinese. The instructions tell the AI to teach in the learner's own language, and the quiz page has an English interface.
 
 ## Web demo: four ways to teach
 
-**[Try the demo](https://jackycuo.github.io/ial-skill/)** (in Chinese). To use it offline, download [demo/index.html](demo/index.html) and open it in a browser. Reloading the page clears your answers.
+**[Try the demo](https://jackycuo.github.io/ial-skill/)** (in Chinese). To use it offline, download [demo/index.html](demo/index.html) and open it in a browser. Reloading the page clears your answers. Every subject starts with an unscored prediction.
 
 | Subject | Method | What you do |
 |---|---|---|
 | Physics | Intuition correction | Compare your prediction with a spring's period |
-| Computing | Step-by-step tracing | Move one byte at a time and find where the offset returns to zero |
-| English | Minimal contrast | Switch two nouns between singular and plural to see which one changes the verb |
-| Western history | Source comparison | Read two made-up sources and judge how far their evidence reaches |
+| Computing | Step-by-step tracing | Predict where the next address lands, then check it one byte at a time |
+| English | Minimal contrast | Predict which noun controls the verb, then switch each between singular and plural |
+| Western history | Source comparison | Predict what two made-up sources will say, then judge how far their evidence reaches |
 
 ## Intuition correction
 
@@ -185,9 +185,11 @@ These documents are in Chinese. Teaching is adjusted by rules you can trace. No 
 
 ## Recognition and recall are separate
 
-The [mixed English example](examples/recall.json) asks for a short answer without hints, then a multiple-choice answer. Short answers always come first and lock once you move on. `accept` takes only the listed strings. It ignores surrounding spaces and full-width characters, but not upper and lower case, so list every reasonable spelling. Essays are graded separately. For multiple choice, `key` counts from 0. Each question is worth one point, and "想不起來" (can't recall) scores zero. Every other answer needs a confidence level before you can continue, and an unfinished quiz cannot be submitted.
+The [mixed English example](examples/recall.json) asks for a short answer without hints, then a multiple-choice answer. Short answers always come first and lock once you move on. `accept` takes only the listed strings. It ignores surrounding spaces and full-width characters, but not upper and lower case, so list every reasonable spelling. Essays are graded separately. For multiple choice, `key` counts from 0. Each question is worth one point, and "Can't recall" scores zero. Every other answer needs a confidence level before you can continue, and an unfinished quiz cannot be submitted.
 
 Progress and submitted results are saved in the browser, so reloading continues where you left off. A submitted quiz cannot be redone. Clearing browser data or switching browsers gets around this, and an offline page cannot fully prevent it. Build a new set for a retest.
+
+The quiz page is in Chinese by default. Add `"lang":"en"` to the lesson JSON for English buttons and messages. The questions themselves are not translated.
 
 - `scores` lists [correct, total] by subject and by mode: practice, formal, repair and delayed.
 - `by_task` separates choice, recall and open. Open work also shows total earned / possible. Each group lists high_errors / high, and older records without confidence are not counted as high.

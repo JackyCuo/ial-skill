@@ -10,6 +10,7 @@ from uuid import uuid4
 MODES = ('practice', 'formal', 'repair', 'delayed')
 METHODS = (None, 'contrast', 'simulation', 'example')
 CONFIDENCE = (None, 'high', 'low', 'guess')
+LANGS = (None, 'zh-Hant', 'en')  # Quiz page buttons. None keeps Chinese.
 EXAM_BUFFER = 3  # Days kept before an exam to spread the last reviews and repair errors.
 # Full-width forms only. NFKC would also turn 10² into 102. Keep in step with plain() in quiz.html.
 HALF_WIDTH = {c: c - 0xFEE0 for c in range(0xFF01, 0xFF5F)} | {0x3000: ' '}
@@ -44,6 +45,7 @@ def validate(lesson):
     require(isinstance(lesson, dict) and label(lesson.get('domain')), 'Missing domain')
     require(lesson.get('mode') in MODES, 'Unknown mode')
     require(lesson.get('method') in METHODS, 'Unsupported teaching method')
+    require(lesson.get('lang') in LANGS, 'lang must be zh-Hant or en')
     items = lesson.get('items')
     require(isinstance(items, list) and items, 'Empty quiz')
     for q in items:

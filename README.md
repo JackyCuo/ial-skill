@@ -13,14 +13,14 @@ A domain-agnostic, interactive and adaptive learning engine for AI agents.
 
 ## 網頁 Demo · 四種教學方式
 
-**[線上體驗四種教法](https://jackycuo.github.io/ial-skill/)** · 離線使用可下載 [demo/index.html](demo/index.html) 後以瀏覽器開啟。重新整理即清除本輪紀錄。
+**[線上體驗四種教法](https://jackycuo.github.io/ial-skill/)** · 離線使用可下載 [demo/index.html](demo/index.html) 後以瀏覽器開啟。重新整理即清除本輪紀錄。四科都先預測再動手，預測不計分。
 
 | 科目 | 教法 | 動手做 |
 |---|---|---|
 | 物理 | 直覺修正 | 比較預測和彈簧週期 |
-| 計概 | 逐步追蹤 | 每次移動一個 byte，找出位移歸零的位置 |
-| 英文 | 最小差異對照 | 切換兩個名詞的單複數，看哪個會改變動詞 |
-| 西洋史 | 史料交叉比對 | 閱讀兩份自編材料，判斷結論的證據範圍 |
+| 計概 | 逐步追蹤 | 預測下一個位址落在哪裡，再每次移動一個 byte 驗證 |
+| 英文 | 最小差異對照 | 預測哪個名詞決定動詞，再切換單複數驗證 |
+| 西洋史 | 史料交叉比對 | 預測兩份自編材料會寫什麼，再判斷結論的證據範圍 |
 
 ## 直覺修正
 
@@ -186,6 +186,8 @@ python3 skills/ial-skill/scripts/ial.py void "測驗ID" --item 2 --reason "答�
 [英文混合範例](examples/recall.json) 先做無提示短答，再點選。短答一律排在選擇題前面，按下一題後鎖定。短答欄位 `accept` 只接受列出的字串，忽略首尾空白與全形半形差異，區分大小寫。請把合理拼法列完整。申論另評。選擇題使用從 0 開始的 `key`。每題一分，明確選「想不起來」記零分，未完成不能送出。每題要選信心才能繼續，「想不起來」除外。
 
 進度與提交結果存在瀏覽器，重新整理後接續，提交後不能重做同一份。清除瀏覽資料或換瀏覽器開啟仍可重做，離線頁無法完全防止，重測請產生新題組。
+
+測驗頁預設中文介面。題組 JSON 加上 `"lang":"en"` 就換成英文按鈕與說明，題目內容不會自動翻譯。
 
 - `scores` 按科目及練習 practice、正式 formal、修復 repair、延遲 delayed 分列 [答對, 總題數]。
 - `by_task` 拆開 choice、recall 與 open，open 另列累計得分 earned / possible。各類都列 high_errors / high。舊紀錄未填的信心不納入 high。

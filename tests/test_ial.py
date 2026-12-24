@@ -47,6 +47,17 @@ class TestIAL(unittest.TestCase):
         ial.render(self.lesson,out)
         self.assertEqual(out.read_text("utf8").count("</script>"),1)
 
+    def test_page_language(self):
+        for lang in ("zh-Hant","en"):
+            ial.validate(dict(self.lesson,lang=lang))
+        ial.validate(self.lesson)  # 沒寫就是中文
+        for lang in ("EN","ja",1,["en"]):
+            with self.subTest(lang=lang), self.assertRaises(ValueError):
+                ial.validate(dict(self.lesson,lang=lang))
+        out=self.home/"en.html"
+        ial.render(dict(self.lesson,lang="en"),out)
+        self.assertIn('"lang": "en"',out.read_text("utf8"))
+
     def test_cross_domain(self):
         for method in ("simulation", "example"):
             for i in range(5):

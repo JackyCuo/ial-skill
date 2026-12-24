@@ -15,6 +15,29 @@ input{box-sizing:border-box;width:100%;font:inherit;border:1px solid #75998e;bor
 <header>IAL / SKILL</header><main id="app"></main>
 <script>
 const quiz=/*DATA*/;
+const T=quiz.lang==='en'?{
+  title:'IAL SKILL · Self-check',noSave:'This browser cannot save your progress. Finish in one go and download your answers.',
+  recall:'Short answer without hints',hint:'Type your answer. Upper and lower case matter.',
+  locked:'Locked. You can no longer change this.',willLock:'This locks when you press Next.',
+  unknown:"Can't recall",confidence:'How sure are you? (Pick one to continue)',levels:['Sure','Not sure','Guess'],
+  back:'Back',next:'Next',submit:'Submit and see answers',score:(a,b)=>'You got '+a+' of '+b+' right',
+  handIn:'Download your answers, or copy the text below, and give them to your AI teacher.',
+  download:'Download answers',copy:'Copy answers',copied:'Copied',manual:'Selected. Please copy it yourself.',
+  right:'Correct',wrong:'To fix',yours:'Your answer: ',key:'Answer: ',
+  fold:'Which step do you want to recheck? Think first, then open the answer.'
+}:{
+  title:'IAL SKILL · 自我驗收',noSave:'這個瀏覽器無法保存進度，請一次做完並下載紀錄。',
+  recall:'無提示短答',hint:'直接輸入答案，注意大小寫',
+  locked:'已鎖定，不能再修改',willLock:'按下一題後會鎖定，不能再修改',
+  unknown:'想不起來',confidence:'作答信心（選一個才能繼續）',levels:['確定','不確定','猜的'],
+  back:'上一題',next:'下一題',submit:'提交並看解析',score:(a,b)=>'本輪答對 '+a+' / '+b+' 題',
+  handIn:'下載紀錄或複製下方文字交給 AI 教師登記。',
+  download:'下載作答紀錄',copy:'複製紀錄',copied:'已複製',manual:'已選取，請手動複製',
+  right:'答對',wrong:'待修復',yours:'你的回答：',key:'正解：',
+  fold:'先想想哪一步要重新檢查，再點開看正解'
+}
+document.documentElement.lang=quiz.lang||'zh-Hant'
+document.title=T.title
 const app=document.getElementById('app')
 const key='ial:'+quiz.id
 let old={},keeps=true
@@ -44,7 +67,7 @@ function button(parent,text,run,pressed){
 function show(){
   save()
   app.replaceChildren()
-  if(!keeps)add(app,'p','這個瀏覽器無法保存進度，請一次做完並下載紀錄。')
+  if(!keeps)add(app,'p',T.noSave)
   const q=quiz.items[i],a=answers[i],n=quiz.items.length,lock=locked.has(i)
   const card=add(app,'article','')
   add(card,'b',quiz.domain+' · '+quiz.mode+' · '+(i+1)+' / '+n)
@@ -59,14 +82,14 @@ function show(){
   }
   if(q.accept){
     const field=add(card,'input','')
-    field.setAttribute('aria-label','無提示短答')
-    field.placeholder='直接輸入答案，注意大小寫'
+    field.setAttribute('aria-label',T.recall)
+    field.placeholder=T.hint
     field.autocomplete='off'
     field.autocapitalize='off'
     field.spellcheck=false
     field.value=typeof a[0]==='string'?a[0]:''
     field.disabled=lock
-    if(i<n-1)add(card,'small',lock?'已鎖定，不能再修改':'按下一題後會鎖定，不能再修改')
+    if(i<n-1)add(card,'small',lock?T.locked:T.willLock)
     field.oninput=()=>{
       a[0]=field.value.trim()||null
       a[1]=null
@@ -79,17 +102,17 @@ function show(){
       }
     }
   }else q.choices.forEach((x,j)=>button(card,String.fromCharCode(65+j)+'　'+x,()=>choose(j),a[0]===j))
-  const unknown=button(card,'想不起來',()=>choose(-1),a[0]===-1)
+  const unknown=button(card,T.unknown,()=>choose(-1),a[0]===-1)
   unknown.disabled=lock
-  add(card,'small','作答信心（選一個才能繼續）')
+  add(card,'small',T.confidence)
   const c=add(card,'aside','')
-  ;['確定','不確定','猜的'].forEach((x,j)=>{
+  T.levels.forEach((x,j)=>{
     const v=['high','low','guess'][j]
     button(c,x,()=>{a[1]=a[1]===v?null:v;show()},a[1]===v).disabled=lock||a[0]===null||a[0]===-1
   })
   const nav=add(app,'nav','')
-  button(nav,'上一題',()=>{i--;show()}).disabled=!i
-  const next=button(nav,i===n-1?'提交並看解析':'下一題',()=>{if(q.accept)locked.add(i);if(i===n-1)finish();else{i++;show()}})
+  button(nav,T.back,()=>{i--;show()}).disabled=!i
+  const next=button(nav,i===n-1?T.submit:T.next,()=>{if(q.accept)locked.add(i);if(i===n-1)finish();else{i++;show()}})
   next.id='next'
   next.disabled=a[0]===null||a[0]!==-1&&!a[1]
 }
@@ -104,29 +127,29 @@ function finish(){
   save()
   app.replaceChildren()
   const total=quiz.items.filter((q,j)=>correct(q,answers[j][0])).length
-  add(app,'h1','本輪答對 '+total+' / '+answers.length+' 題')
-  add(app,'p','下載紀錄或複製下方文字交給 AI 教師登記。')
+  add(app,'h1',T.score(total,answers.length))
+  add(app,'p',T.handIn)
   const data=JSON.stringify({id:quiz.id,submitted_at:submitted,answers})
-  const link=add(app,'a','下載作答紀錄')
+  const link=add(app,'a',T.download)
   link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
   link.download=quiz.id+'.answers.json'
   const box=add(app,'textarea',data)
   box.readOnly=true
-  button(app,'複製紀錄',async e=>{
+  button(app,T.copy,async e=>{
     box.select()
-    try{await navigator.clipboard.writeText(data);e.target.textContent='已複製'}
-    catch{e.target.textContent='已選取，請手動複製'}
+    try{await navigator.clipboard.writeText(data);e.target.textContent=T.copied}
+    catch{e.target.textContent=T.manual}
   })
   quiz.items.forEach((q,j)=>{
     const s=add(app,'article',''),pick=answers[j][0],right=correct(q,pick)
-    add(s,'strong',(right?'答對':'待修復')+' · '+q.prompt)
-    add(s,'p','你的回答：'+(pick===-1?'想不起來':q.accept?pick:q.choices[pick]))
+    add(s,'strong',(right?T.right:T.wrong)+' · '+q.prompt)
+    add(s,'p',T.yours+(pick===-1?T.unknown:q.accept?pick:q.choices[pick]))
     let box=s
     if(!right&&pick!==-1){ // 答錯先自己找錯步。想不起來就沒有錯步可找，直接看正解
       box=add(s,'details','')
-      add(box,'summary','先想想哪一步要重新檢查，再點開看正解')
+      add(box,'summary',T.fold)
     }
-    add(box,'p','正解：'+(q.accept?q.accept.join(' / '):q.choices[q.key]))
+    add(box,'p',T.key+(q.accept?q.accept.join(' / '):q.choices[q.key]))
     add(box,'div',q.why)
   })
 }

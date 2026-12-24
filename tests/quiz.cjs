@@ -12,17 +12,20 @@ const quiz={id:'q',domain:'英文',mode:'formal',items:[
   {concept:'a',prompt:'一',accept:['5'],why:'w'},
   {concept:'b',prompt:'二',accept:['is'],why:'w'},
   {concept:'a',prompt:'三',choices:['is','are'],key:1,why:'w'}]}
-let app,saved
+let app,saved,page
 function open(storage,now='2026-01-05T17:30:00Z',lesson=quiz){
-  app=new Element('main');saved=null
+  app=new Element('main');saved=null;page={documentElement:{},getElementById:()=>app,createElement:t=>new Element(t)}
   class Clock extends Date{constructor(...a){a.length?super(...a):super(now)}}
   require('vm').runInNewContext(html.split('<script>')[1].split('</script>')[0].replace('/*DATA*/',()=>JSON.stringify(lesson)),{
-    document:{getElementById:()=>app,createElement:t=>new Element(t)},localStorage:storage,Date:Clock,
+    document:page,localStorage:storage,Date:Clock,
     Blob:class{constructor(x){saved=x[0]}},URL:{createObjectURL:()=>'blob:'}})
 }
 function memory(){const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v)}}}
 const all=(e=app)=>[e,...e.children.flatMap(x=>all(x))]
-const text=()=>all().map(e=>e.textContent||'').join('\n')
+const text=()=>all().map(e=>{
+  assert.ok(!('textContent' in e)||e.textContent!==undefined,'有一句介面文字沒定義')
+  return e.textContent||''
+}).join('\n')
 const button=t=>{const b=all().find(e=>e.tag==='button'&&e.textContent.includes(t));assert.ok(b,'找不到按鈕 '+t);return b}
 const click=t=>{const b=button(t);assert.ok(!b.disabled,t+' 不能按');b.onclick()}
 const field=()=>all().find(e=>e.tag==='input')
@@ -55,7 +58,7 @@ click('確定');click('下一題')
 assert.ok(!field(),'第三題是選擇題')
 click('A　is');assert.ok(button('提交').disabled,'選擇題也要選信心')
 click('確定');click('B　are');assert.ok(button('提交').disabled)
-click('不確定');click('提交並看解析')
+click('不確定');text();click('提交並看解析');text()
 
 // B4：當地日期與時差。B7：全形算對。
 const first=saved
@@ -83,4 +86,28 @@ for(const storage of [undefined,{getItem:broken,setItem:broken},{getItem:()=>'{�
   assert.ok(!all().some(e=>e.tag==='details'),'想不起來直接看正解')
   assert.equal(JSON.parse(saved).submitted_at,'2026-01-05T14:00:00-03:30')
 }
-console.log('quiz page OK')
+
+// 英文介面：每個畫面都不能混到中文，作答檔格式與中文版相同。沒寫 lang 時維持中文。
+process.env.TZ='Asia/Taipei'
+const english={id:'en',domain:'English',mode:'formal',lang:'en',items:[
+  {concept:'a',prompt:'One',accept:['5'],why:'w'},
+  {concept:'b',prompt:'Two',accept:['is'],why:'w'},
+  {concept:'a',prompt:'Three',choices:['is','are'],key:1,why:'w'}]}
+const allEnglish=()=>{
+  const shown=[page.title,text(),...all().flatMap(e=>[e.placeholder,e['aria-label']])].join('\n')
+  assert.doesNotMatch(shown,/[\u4e00-\u9fff，。：（）]/)
+}
+open(undefined,undefined,english);allEnglish()
+assert.ok(text().includes('cannot save your progress'))
+disk=memory();open(disk,undefined,english);allEnglish()
+assert.equal(page.documentElement.lang,'en')
+type('5');click('Not sure');click('Next');allEnglish()
+click('Back');allEnglish();assert.ok(field().disabled);click('Next')
+type('was');click('Sure');click('Next');allEnglish()
+click("Can't recall");click('Submit');allEnglish()
+assert.ok(text().includes('You got 1 of 3 right'))
+assert.deepEqual(JSON.parse(saved).answers,[['5','low'],['was','high'],[-1,null]])
+assert.deepEqual(all().filter(e=>e.tag==='article').map(c=>!!folded(c)),[false,true,false])
+open(memory());assert.equal(page.documentElement.lang,'zh-Hant');assert.equal(page.title,'IAL SKILL · 自我驗收')
+text()
+console.log('quiz page OK（中文、English）')

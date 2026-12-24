@@ -58,9 +58,9 @@ Core principle: 知道自己錯在哪裡 (error awareness and self-correction). 
 Teach one concept at a time. Use step prediction for processes, adjustable inputs for causal rules, and reconstruction for structures. Wait for an actual response. Explain the decisive cue, then assess with a fresh example.
 
 Write a private JSON lesson using this format:
-    {"domain":"English","mode":"formal","items":[{"concept":"agreement","prompt":"The printer ___ ready.","choices":["is","are"],"key":0,"why":"The singular subject takes is."}]}
+    {"domain":"English","mode":"formal","lang":"en","items":[{"concept":"agreement","prompt":"The printer ___ ready.","choices":["is","are"],"key":0,"why":"The singular subject takes is."}]}
 
-Use 1–6 unambiguous questions. Keys are zero-based. Teaching and handoff use six modes. Register them in the engine like this, never under another mode:
+Use 1–6 unambiguous questions. Keys are zero-based. lang sets the quiz page buttons, not the subject: "zh-Hant" for a learner who uses Chinese, even in an English lesson, otherwise "en". Teaching and handoff use six modes. Register them in the engine like this, never under another mode:
 
 | Teaching mode | Engine mode | Note |
 |---|---|---|

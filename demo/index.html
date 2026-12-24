@@ -53,6 +53,9 @@ footer{margin-top:22px;padding-bottom:25px;color:#60716a;letter-spacing:0;font-w
 #methods [aria-pressed=true],.major{background:var(--green);color:white}
 #methods [aria-pressed=true]{background:var(--green)}
 #lesson .board{min-height:325px;gap:22px}
+.model{border:0;margin:0;padding:0;min-width:0}
+.model:disabled{opacity:.6}
+#card summary{cursor:pointer;padding:10px 0;min-height:44px;color:var(--green);font-weight:600}
 .model button{color:var(--lime);border:1px solid #71928c;padding:5px 14px;border-radius:10px}
 .model button:disabled,.major:disabled{opacity:.55;cursor:default}
 .sentence{font:clamp(24px,3vw,38px)/1.9 Georgia,serif}
@@ -262,7 +265,8 @@ const labs=[
  slider.oninput=render
  $('back').onclick=()=>{slider.stepDown();render()}
  $('next').onclick=()=>{slider.stepUp();render()};render()},
- task:'從 1023 加 1，觀察哪個數字歸零。頁號與位移都從 0 開始。',
+ guess:['位址 1023 再加 1，會落在哪裡？','每頁 1024 bytes，頁號與位移都從 0 開始。','第 0 頁，位移 1024','第 1 頁，位移 0','第 1 頁，位移 1',1],
+ task:'從 1023 加 1，觀察頁號和位移怎麼變。',
  why:'每頁只能容納位移 0 到 1023。滿一頁就進到下一頁，頁號是商，位移是餘數。',
  quiz:['每頁 512 bytes，位址 1025 對應哪一組？','第 2 頁，位移 1','第 1 頁，位移 513','第 3 頁，位移 1',0,'1025 = 2 × 512 + 1。位移必須比每頁容量小。'],
  retry:['每頁 256 bytes，位址 768 呢？','第 2 頁，位移 256','第 3 頁，位移 0','第 4 頁，位移 0',1,'768 = 3 × 256 + 0，剛好是新頁的起點。']},
@@ -273,6 +277,7 @@ const labs=[
  if(id==='noun')a=!a;else b=!b
  $( 'noun').textContent=a?'keys':'key';$('extra').textContent=b?'rooms':'room';$('verb').textContent=a?'are':'is'
  seen.add(id);if(seen.size===2)unlock()}},
+ guess:['只改一個名詞，改哪個會讓 is 變成 are？','The key to the rooms is missing.','rooms 改成 room','兩個都會','key 改成 keys',2],
  task:'先點 rooms，再點 key。每次只改一個名詞，看看哪次動詞會跟著變。',
  why:'to the rooms 只是補充說明。遮住這一段，留下 The key is 或 The keys are。',
  quiz:['The list of suppliers ___ ready.','are','is','be',1,'主詞核心是單數 list。把 of suppliers 遮住就能讀成 The list is ready.'],
@@ -285,6 +290,7 @@ const labs=[
  if(!seen.size)$('evidence').textContent=''
  const d=document.createElement('div');d.textContent=quote;$('evidence').append(d);seen.add(id);$(id).disabled=true
  if(seen.size===2)unlock()}},
+ guess:['鐵路通車後，兩人各會寫下什麼？','一份是商人的帳簿，一份是工人的家書。','商人和工人都只寫到好處','商人寫到好處，工人只寫到壞處','兩人都寫到好處，工人還寫到負擔',2],
  task:'讀兩份資料。分別找出說話者、得到的好處，以及這份資料無法回答的問題。',
  why:'商店運費和工人旅費衡量的是不同事情。兩份資料可以同時成立，卻不足以代表全國收入。',
  quiz:['自編新案例：某工廠年報記載產量翻倍，一名工人的日記說工時增加。哪個結論有證據支持？','所有工人收入翻倍','工時增加是增產的唯一原因','該廠增產，至少一名工人自述工時增加',2,'兩份資料分別描述產量和個人經驗。薪資與唯一因果都缺乏證據。'],
@@ -299,20 +305,34 @@ function pick(i){
  area.replaceChildren()
  if(!i)return
  const l=labs[i]
- area.innerHTML='<div class="intro"><div class="tag">'+l.name+' / '+l.method+'</div><h1>'+l.title+'</h1></div><div class="layout"><section class="panel"><div class="board"><small>'+l.label+'</small><div class="model">'+l.view+'</div><small id="status">操作後解鎖驗收</small></div></section><article aria-live="polite" id="card"></article></div>'
+ area.innerHTML='<div class="intro"><div class="tag">'+l.name+' / '+l.method+'</div><h1>'+l.title+'</h1></div><div class="layout"><section class="panel"><div class="board"><small>'+l.label+'</small><fieldset class="model" id="model" aria-label="'+l.title+'">'+l.view+'</fieldset><small id="status">預測後解鎖操作</small></div></section><article aria-live="polite" id="card"></article></div>'
  const card=$('card')
  const paint=(stage,title,body)=>{card.innerHTML='<small>'+stage+'</small><h2>'+title+'</h2><p>'+body+'</p>'}
  function button(label,fn,primary=true){
  const b=document.createElement('button');b.className=primary?'major':'option';b.textContent=label;b.onclick=fn;card.append(b);return b}
- paint('01　探索','動手試試',l.task)
- const start=button('換題驗收 →',()=>quiz(false));start.disabled=true
- let ready=false
+ const guesses=[...l.guess.slice(2,5),'還不確定']
+ let start,guess,ready=false
+ $('model').disabled=true
+ paint('01　先預測',l.guess[0],l.guess[1]+'先選一個，不計分。')
+ guesses.forEach((opt,j)=>button('ABCD'[j]+'　'+opt,()=>explore(j),false))
  l.setup(()=>{if(ready)return;ready=true;start.disabled=false;$('status').textContent='已完成觀察，可繼續操作'
- const p=document.createElement('p');p.textContent=l.why;card.insertBefore(p,start)})
+ const missed=guess<3&&guess!==l.guess[5],p=document.createElement('p')
+ p.textContent=missed?'結果和你的預測不同。剛才的想法，哪一步要重新檢查？':(guess<3?'結果和你的預測一致。':'')+l.why
+ card.insertBefore(p,start)
+ if(!missed)return
+ const box=document.createElement('details') // 先自己找錯步，再點開看說明
+ box.innerHTML='<summary>想好了，看說明</summary><p>'+l.why+'</p>'
+ card.insertBefore(box,start)})
+ function explore(j){
+ guess=j
+ $('model').disabled=false;$('status').textContent='操作後解鎖驗收'
+ paint('02　動手試試',j<3?'你預測「'+guesses[j]+'」':'先看看會發生什麼',l.task)
+ start=button('換題驗收 →',()=>quiz(false));start.disabled=true
+ }
  function quiz(retry){
  const q=retry?l.retry:l.quiz
  area.querySelector('.panel').hidden=true;area.querySelector('.layout').style.display='block'
- paint(retry?'03　修復練習':'02　獨立驗收',q[0],'選擇一個答案，點選後立即批改。')
+ paint(retry?'04　修復練習':'03　獨立驗收',q[0],'選擇一個答案，點選後立即批改。')
  q.slice(1,4).forEach((opt,j)=>button('ABC'[j]+'　'+opt,()=>{
  const ok=j===q[4]
  paint(retry?'首次 0/1 · 修復 '+Number(ok)+'/1':'首次 '+Number(ok)+'/1',ok?'答對了':'再看一次判斷依據',q[5])
