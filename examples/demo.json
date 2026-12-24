@@ -1,0 +1,28 @@
+{
+  "domain": "網路",
+  "mode": "formal",
+  "items": [
+    {
+      "concept": "MAC 學習",
+      "prompt": "交換器以哪個欄位學習訊框來自哪個裝置？",
+      "choices": [
+        "目的 MAC",
+        "來源 MAC",
+        "目的 IP"
+      ],
+      "key": 1,
+      "why": "交換器記錄來源 MAC 與進入埠的對應。"
+    },
+    {
+      "concept": "MAC 轉送",
+      "prompt": "同一 VLAN 內，交換器以哪個欄位查詢轉送埠？",
+      "choices": [
+        "目的 MAC",
+        "來源 MAC",
+        "來源 TCP 埠"
+      ],
+      "key": 0,
+      "why": "目的 MAC 決定要查詢的接收端。"
+    }
+  ]
+}

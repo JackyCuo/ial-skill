@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# IAL private study data
+.ial/
+*.db*
+*.sqlite*
+*.answers.json
+.DS_Store
+.env*

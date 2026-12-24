@@ -1,0 +1,83 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IAL Core · 自我驗收</title>
+<style>
+body{background:#f2f5ef;color:#163b37;font:17px/1.65 system-ui;margin:6vh auto;width:min(92%,640px)}
+article{background:white;border:1px solid #d5e1da;border-radius:20px;padding:5%;margin:20px 0}
+h1{font-size:1.35em}button,a{display:block;padding:12px 15px;border:1px solid #bcd2cc;border-radius:12px;background:white;color:inherit;cursor:pointer;font:inherit;margin:6px 0;text-align:left}
+button{width:100%}button[aria-pressed=true],a,#next{background:#126354;color:white}
+button:disabled{opacity:.45}nav,aside{display:flex;gap:8px}aside button{padding:9px;text-align:center;font-size:15px}
+small{display:block;margin:22px 0 6px}progress,textarea{width:100%;accent-color:#168375}
+textarea{height:90px}main{overflow-wrap:anywhere}
+</style>
+<header>IAL / CORE</header><main id="app"></main>
+<script>
+const quiz=/*DATA*/;
+const app=document.getElementById('app')
+const answers=quiz.items.map(()=>[null,null])
+let i=0
+function add(parent,tag,text){
+  const child=document.createElement(tag)
+  child.textContent=text
+  parent.append(child)
+  return child
+}
+function button(parent,text,run,pressed){
+  const b=add(parent,'button',text)
+  b.onclick=run
+  if(pressed!==undefined)b.setAttribute('aria-pressed',pressed)
+  return b
+}
+function show(){
+  app.replaceChildren()
+  const q=quiz.items[i],a=answers[i],n=quiz.items.length
+  const card=add(app,'article','')
+  add(card,'b',quiz.domain+' · '+quiz.mode+' · '+(i+1)+' / '+n)
+  const p=add(card,'progress','')
+  p.max=n
+  p.value=answers.filter(x=>x[0]!=null).length
+  add(card,'h1',q.prompt)
+  function choose(j){
+    if(a[0]!==j)a[1]=null
+    a[0]=j
+    show()
+  }
+  q.choices.forEach((x,j)=>button(card,String.fromCharCode(65+j)+'　'+x,()=>choose(j),a[0]===j))
+  button(card,'想不起來',()=>choose(-1),a[0]===-1)
+  add(card,'small','作答信心（選填）')
+  const c=add(card,'aside','')
+  ;['確定','不確定','猜的'].forEach((x,j)=>{
+    const v=['high','low','guess'][j]
+    button(c,x,()=>{a[1]=a[1]===v?null:v;show()},a[1]===v).disabled=a[0]===null||a[0]===-1
+  })
+  const nav=add(app,'nav','')
+  button(nav,'上一題',()=>{i--;show()}).disabled=!i
+  const next=button(nav,i===n-1?'提交並看解析':'下一題',()=>{if(i===n-1)finish();else{i++;show()}})
+  next.id='next'
+  next.disabled=a[0]===null
+}
+function finish(){
+  app.replaceChildren()
+  const total=quiz.items.filter((q,j)=>answers[j][0]===q.key).length
+  add(app,'h1','本輪答對 '+total+' / '+answers.length+' 題')
+  add(app,'p','下載紀錄或複製下方文字交給 Codex 登記。')
+  const data=JSON.stringify({id:quiz.id,answers})
+  const link=add(app,'a','下載作答紀錄')
+  link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+  link.download=quiz.id+'.answers.json'
+  const box=add(app,'textarea',data)
+  box.readOnly=true
+  button(app,'複製紀錄',async e=>{
+    box.select()
+    try{await navigator.clipboard.writeText(data);e.target.textContent='已複製'}
+    catch{e.target.textContent='已選取，請手動複製'}
+  })
+  quiz.items.forEach((q,j)=>{
+    const s=add(app,'article',''),pick=answers[j][0]
+    add(s,'strong',(pick===q.key?'答對':'待修復')+' · '+q.prompt)
+    add(s,'p','你的回答：'+(q.choices[pick]??'想不起來')+' ｜ 正解：'+q.choices[q.key])
+    add(s,'div',q.why)
+  })
+}
+show()
+</script></html>
