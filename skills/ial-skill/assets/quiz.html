@@ -9,14 +9,26 @@ button{width:100%}button[aria-pressed=true],a,#next{background:#126354;color:whi
 button:disabled{opacity:.45}nav,aside{display:flex;gap:8px}aside button{padding:9px;text-align:center;font-size:15px}
 small{display:block;margin:22px 0 6px}progress,textarea{width:100%;accent-color:#168375}
 textarea{height:90px}main{overflow-wrap:anywhere}
+summary{cursor:pointer;padding:9px 0}
 input{box-sizing:border-box;width:100%;font:inherit;border:1px solid #75998e;border-radius:10px;padding:12px}
 </style>
 <header>IAL / SKILL</header><main id="app"></main>
 <script>
 const quiz=/*DATA*/;
 const app=document.getElementById('app')
-const answers=quiz.items.map(()=>[null,null])
-let i=0
+const key='ial:'+quiz.id
+let old={},keeps=true
+try{old=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const answers=old.answers||quiz.items.map(()=>[null,null])
+const locked=new Set(old.locked) // 離開過的短答，避免看完後面的選項再回頭改
+let i=old.i||0,submitted=old.submitted
+function save(){
+  try{localStorage.setItem(key,JSON.stringify({answers,locked:[...locked],i,submitted}))}catch{keeps=false}
+}
+function now(){ // 學習者當地時間加時差，避免清晨作答被記成前一天
+  const d=new Date(),off=-d.getTimezoneOffset(),two=x=>String(x).padStart(2,'0'),m=Math.abs(off)
+  return new Date(+d+off*6e4).toISOString().slice(0,19)+(off<0?'-':'+')+two(Math.floor(m/60))+':'+two(m%60)
+}
 function add(parent,tag,text){
   const child=document.createElement(tag)
   child.textContent=text
@@ -30,8 +42,10 @@ function button(parent,text,run,pressed){
   return b
 }
 function show(){
+  save()
   app.replaceChildren()
-  const q=quiz.items[i],a=answers[i],n=quiz.items.length
+  if(!keeps)add(app,'p','這個瀏覽器無法保存進度，請一次做完並下載紀錄。')
+  const q=quiz.items[i],a=answers[i],n=quiz.items.length,lock=locked.has(i)
   const card=add(app,'article','')
   add(card,'b',quiz.domain+' · '+quiz.mode+' · '+(i+1)+' / '+n)
   const p=add(card,'progress','')
@@ -51,39 +65,48 @@ function show(){
     field.autocapitalize='off'
     field.spellcheck=false
     field.value=typeof a[0]==='string'?a[0]:''
+    field.disabled=lock
+    if(i<n-1)add(card,'small',lock?'已鎖定，不能再修改':'按下一題後會鎖定，不能再修改')
     field.oninput=()=>{
       a[0]=field.value.trim()||null
       a[1]=null
-      next.disabled=a[0]===null
+      save()
+      next.disabled=true
       unknown.setAttribute('aria-pressed',false)
       for(const b of c.children){
-        b.disabled=next.disabled
+        b.disabled=a[0]===null
         b.setAttribute('aria-pressed',false)
       }
     }
   }else q.choices.forEach((x,j)=>button(card,String.fromCharCode(65+j)+'　'+x,()=>choose(j),a[0]===j))
   const unknown=button(card,'想不起來',()=>choose(-1),a[0]===-1)
-  add(card,'small','作答信心（選填）')
+  unknown.disabled=lock
+  add(card,'small','作答信心（選一個才能繼續）')
   const c=add(card,'aside','')
   ;['確定','不確定','猜的'].forEach((x,j)=>{
     const v=['high','low','guess'][j]
-    button(c,x,()=>{a[1]=a[1]===v?null:v;show()},a[1]===v).disabled=a[0]===null||a[0]===-1
+    button(c,x,()=>{a[1]=a[1]===v?null:v;show()},a[1]===v).disabled=lock||a[0]===null||a[0]===-1
   })
   const nav=add(app,'nav','')
   button(nav,'上一題',()=>{i--;show()}).disabled=!i
-  const next=button(nav,i===n-1?'提交並看解析':'下一題',()=>{if(i===n-1)finish();else{i++;show()}})
+  const next=button(nav,i===n-1?'提交並看解析':'下一題',()=>{if(q.accept)locked.add(i);if(i===n-1)finish();else{i++;show()}})
   next.id='next'
-  next.disabled=a[0]===null
+  next.disabled=a[0]===null||a[0]!==-1&&!a[1]
+}
+function plain(s){ // 全形轉半形，規則須與 ial.py 的 plain() 一致
+  return s.replace(/[\uff01-\uff5e]/g,c=>String.fromCharCode(c.charCodeAt()-0xfee0)).replace(/\u3000/g,' ').trim()
 }
 function correct(q,pick){
-  return q.accept?q.accept.includes(pick):pick===q.key
+  return q.accept?typeof pick==='string'&&q.accept.map(plain).includes(plain(pick)):pick===q.key
 }
 function finish(){
+  submitted??=now()
+  save()
   app.replaceChildren()
   const total=quiz.items.filter((q,j)=>correct(q,answers[j][0])).length
   add(app,'h1','本輪答對 '+total+' / '+answers.length+' 題')
-  add(app,'p','下載紀錄或複製下方文字交給 Codex 登記。')
-  const data=JSON.stringify({id:quiz.id,answers})
+  add(app,'p','下載紀錄或複製下方文字交給 AI 教師登記。')
+  const data=JSON.stringify({id:quiz.id,submitted_at:submitted,answers})
   const link=add(app,'a','下載作答紀錄')
   link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
   link.download=quiz.id+'.answers.json'
@@ -95,11 +118,17 @@ function finish(){
     catch{e.target.textContent='已選取，請手動複製'}
   })
   quiz.items.forEach((q,j)=>{
-    const s=add(app,'article',''),pick=answers[j][0]
-    add(s,'strong',(correct(q,pick)?'答對':'待修復')+' · '+q.prompt)
-    add(s,'p','你的回答：'+(pick===-1?'想不起來':q.accept?pick:q.choices[pick])+' ｜ 正解：'+(q.accept?q.accept.join(' / '):q.choices[q.key]))
-    add(s,'div',q.why)
+    const s=add(app,'article',''),pick=answers[j][0],right=correct(q,pick)
+    add(s,'strong',(right?'答對':'待修復')+' · '+q.prompt)
+    add(s,'p','你的回答：'+(pick===-1?'想不起來':q.accept?pick:q.choices[pick]))
+    let box=s
+    if(!right&&pick!==-1){ // 答錯先自己找錯步。想不起來就沒有錯步可找，直接看正解
+      box=add(s,'details','')
+      add(box,'summary','先想想哪一步要重新檢查，再點開看正解')
+    }
+    add(box,'p','正解：'+(q.accept?q.accept.join(' / '):q.choices[q.key]))
+    add(box,'div',q.why)
   })
 }
-show()
+submitted?finish():show()
 </script></html>

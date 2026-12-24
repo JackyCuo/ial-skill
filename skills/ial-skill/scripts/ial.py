@@ -3,11 +3,15 @@ import argparse
 import json
 import os
 import sqlite3
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 MODES = ('practice', 'formal', 'repair', 'delayed')
+METHODS = (None, 'contrast', 'simulation', 'example')
+CONFIDENCE = (None, 'high', 'low', 'guess')
+# Full-width forms only. NFKC would also turn 10² into 102. Keep in step with plain() in quiz.html.
+HALF_WIDTH = {c: c - 0xFEE0 for c in range(0xFF01, 0xFF5F)} | {0x3000: ' '}
 
 
 def require(ok, message):
@@ -19,22 +23,32 @@ def label(s):
     return isinstance(s, str) and bool(s.strip())
 
 
+def plain(s):
+    return s.translate(HALF_WIDTH).strip()
+
+
+def kind_of(q):
+    return 'recall' if 'accept' in q else 'open' if 'pass_mark' in q else 'choice'
+
+
 def is_correct(q, pick):
+    if 'pass_mark' in q:
+        return pick >= q['pass_mark']
     if 'accept' in q:
-        return isinstance(pick, str) and pick.strip() in q['accept']
+        return isinstance(pick, str) and plain(pick) in map(plain, q['accept'])
     return pick == q['key']
 
 
 def validate(lesson):
     require(isinstance(lesson, dict) and label(lesson.get('domain')), 'Missing domain')
     require(lesson.get('mode') in MODES, 'Unknown mode')
-    require(lesson.get('method') in (None, 'contrast', 'simulation', 'example'),
-            'Unsupported teaching method')
+    require(lesson.get('method') in METHODS, 'Unsupported teaching method')
     items = lesson.get('items')
     require(isinstance(items, list) and items, 'Empty quiz')
     for q in items:
         require(isinstance(q, dict) and all(label(q.get(k)) for k in
                 ('concept', 'prompt', 'why')), 'Missing concept, prompt or why')
+        require('pass_mark' not in q, 'Open work is registered with record')
         if 'accept' in q:
             accepted = q['accept']
             require('choices' not in q and 'key' not in q and isinstance(accepted, list)
@@ -50,7 +64,9 @@ def validate(lesson):
 
 def render(lesson, out):
     validate(lesson)
-    quiz = dict(lesson, id=uuid4().hex)
+    # Short answers first, so no choice question can show their answers.
+    items = sorted(lesson['items'], key=lambda q: 'accept' not in q)
+    quiz = dict(lesson, id=uuid4().hex, items=items)
     template = (Path(__file__).resolve().parents[1] / 'assets/quiz.html').read_text('utf8')
     data = json.dumps(quiz, ensure_ascii=False).replace('<', r'\u003c')
     with out.open('x', encoding='utf8') as f:
@@ -65,6 +81,9 @@ def connect(root):
         CREATE TABLE IF NOT EXISTS quizzes(id TEXT PRIMARY KEY, body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS attempts(
             id TEXT PRIMARY KEY, day TEXT NOT NULL, answers TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS voids(
+            id TEXT NOT NULL, item INTEGER NOT NULL, day TEXT NOT NULL, reason TEXT NOT NULL,
+            PRIMARY KEY(id, item));
     """)
     return db
 
@@ -75,8 +94,14 @@ def grade(db, response, today):
     row = db.execute('SELECT body FROM quizzes WHERE id=?', (uid,)).fetchone()
     require(row, 'Unknown quiz ID. Use the original study directory.')
     quiz = json.loads(row[0])
+    require(not any('pass_mark' in q for q in quiz['items']), 'Open work is registered with record')
     answers = response.get('answers')
     require(isinstance(answers, list) and len(answers) == len(quiz['items']), 'Incomplete quiz')
+    day, stamp = today, response.get('submitted_at')
+    if 'submitted_at' in response:  # Older pages sent no time or required confidence.
+        require(label(stamp), 'Invalid submitted_at')
+        # The learner's own calendar day. A clock running ahead falls back to today.
+        day = min(datetime.fromisoformat(stamp).date(), today)
     results = []
     for q, pair in zip(quiz['items'], answers):
         require(isinstance(pair, list) and len(pair) == 2, 'Malformed answer')
@@ -85,34 +110,79 @@ def grade(db, response, today):
             require(label(pick) or (type(pick) is int and pick == -1), 'Invalid recall')
         else:
             require(type(pick) is int and -1 <= pick < len(q['choices']), 'Invalid selection')
-        require(confidence in (None, 'high', 'low', 'guess'), 'Invalid confidence')
+        require(confidence in CONFIDENCE, 'Invalid confidence')
+        require(confidence or pick == -1 or not stamp, 'Missing confidence')
         results.append(is_correct(q, pick))
     with db:
         db.execute('INSERT INTO attempts VALUES (?,?,?)',
-                   (uid, today.isoformat(), json.dumps(answers)))
-    return {'mode': quiz['mode'], 'score': sum(results), 'total': len(results), 'correct': results}
+                   (uid, day.isoformat(), json.dumps(answers)))
+    return {'id': uid, 'day': day.isoformat(), 'mode': quiz['mode'], 'score': sum(results), 'total': len(results), 'correct': results}
+
+
+def record(db, event, today):
+    """Register one human-graded task, so open work is scheduled too."""
+    require(isinstance(event, dict) and all(label(event.get(k)) for k in
+            ('id', 'domain', 'concept', 'task')), 'Missing id, domain, concept or task')
+    require(event.get('mode') in MODES, 'Unknown mode')
+    require(event.get('method') in METHODS, 'Unsupported teaching method')
+    require(event.get('confidence') in CONFIDENCE, 'Invalid confidence')
+    require(type(event.get('hint_used')) is bool, 'hint_used must be true or false')
+    earned, possible, pass_mark = (event.get(k) for k in ('earned', 'possible', 'pass_mark'))
+    require(all(type(x) in (int, float) for x in (earned, possible, pass_mark))
+            and 0 <= earned <= possible < float('inf') and 0 < pass_mark <= possible,
+            'Need 0 <= earned <= possible and 0 < pass_mark <= possible')
+    item = dict(concept=event['concept'], prompt=event['task'], possible=possible,
+                pass_mark=pass_mark, hint_used=event['hint_used'])
+    quiz = dict(id=event['id'], domain=event['domain'], mode=event['mode'],
+                method=event.get('method'), items=[item])
+    with db:
+        db.execute('INSERT INTO quizzes VALUES (?,?)', (quiz['id'], json.dumps(quiz)))
+        db.execute('INSERT INTO attempts VALUES (?,?,?)', (
+            quiz['id'], today.isoformat(), json.dumps([[earned, event.get('confidence')]])))
+    return {'id': quiz['id'], 'mode': quiz['mode'], 'earned': earned, 'possible': possible,
+            'passed': is_correct(item, earned)}
+
+
+def void(db, uid, number, reason, today):
+    """Exclude a flawed question (1-based) or a whole quiz. The attempt itself is kept."""
+    row = db.execute('SELECT body FROM quizzes WHERE id=?', (uid,)).fetchone()
+    require(row, 'Unknown quiz ID. Use the original study directory.')
+    require(label(reason), 'Missing reason')
+    count = len(json.loads(row[0])['items'])
+    require(number is None or 1 <= number <= count, f'Item must be 1 to {count}')
+    numbers = list(range(1, count + 1)) if number is None else [number]
+    with db:
+        db.executemany('INSERT OR IGNORE INTO voids VALUES (?,?,?,?)',
+                       [(uid, n, today.isoformat(), reason) for n in numbers])
+    return {'id': uid, 'voided': numbers}
 
 
 def report(db, today):
     totals, memory, taught, evidence = {}, {}, {}, {}
     breakdown, lessons, checks = {}, {}, {}
-    rows = db.execute("""SELECT day, body, answers FROM attempts JOIN quizzes USING(id)
+    voided = set(db.execute('SELECT id, item FROM voids'))
+    rows = db.execute("""SELECT attempts.id, day, body, answers FROM attempts JOIN quizzes USING(id)
                          ORDER BY day, attempts.rowid""")
-    for day, body, response in rows:
+    for uid, day, body, response in rows:
         quiz = json.loads(body)
         domain, mode = quiz['domain'], quiz['mode']
-        counts = totals.setdefault(domain, {}).setdefault(mode, [0, 0])
-        for q, (pick, conf) in zip(quiz['items'], json.loads(response)):
+        for number, (q, (pick, conf)) in enumerate(zip(quiz['items'], json.loads(response)), 1):
+            if (uid, number) in voided:
+                continue
+            counts = totals.setdefault(domain, {}).setdefault(mode, [0, 0])
             ok = is_correct(q, pick)
             counts[0] += int(ok)
             counts[1] += 1
             pair = domain, q['concept']
-            kind = 'recall' if 'accept' in q else 'choice'
+            kind = kind_of(q)
             key = domain, mode, kind
             stat = breakdown.setdefault(key, dict(domain=domain, mode=mode, kind=kind,
                                                    hits=0, n=0, high=0, high_errors=0))
             stat['n'] += 1
             stat['hits'] += int(ok)
+            if kind == 'open':
+                stat['earned'] = stat.get('earned', 0) + pick
+                stat['possible'] = stat.get('possible', 0) + q['possible']
             stat['high'] += int(conf == 'high')
             stat['high_errors'] += int(conf == 'high' and not ok)
             if mode != 'delayed':
@@ -134,33 +204,37 @@ def report(db, today):
                     stats[1] += 1
             elif mode != 'delayed':
                 taught[pair] = day, quiz.get('method')
-            state = memory.setdefault(pair, dict(domain=domain, concept=pair[1], streak=0))
-            if mode in ('practice', 'repair') and 'due' in state:
-                continue
-            if not ok or conf in ('guess', 'low'):
+            # Recognition, recall and open work are scheduled apart: one cannot vouch for another.
+            state = memory.setdefault((*pair, kind), dict(domain=domain, concept=pair[1],
+                                                          kind=kind, streak=0))
+            if ok and mode in ('practice', 'repair') and 'due' in state:
+                continue  # Practice success proves little; practice errors count below.
+            checked = mode == 'delayed' and state.get('due', '9999') <= day
+            if ok and (conf == 'low' or q.get('hint_used')):
+                if state.get('due', '9999') <= day and not checked:
+                    continue  # Only a delayed check settles an overdue review.
+                state['streak'] = max(0, state['streak'] - 1)
+                action = 'recall'
+            elif not ok or conf == 'guess':
                 state['streak'] = 0
                 action = ('contrast' if not ok and conf == 'high' else
                           'scaffold' if not ok else 'recall')
             else:
-                if state.get('due') and (mode != 'delayed' or state['due'] > day):
+                if state.get('due') and not checked:
                     continue  # Early success cannot postpone a scheduled check.
-                if mode == 'delayed' and state.get('due', '9999') <= day:
+                if checked:
                     state['streak'] = min(4, state['streak'] + 1)
-                action = 'transfer' if state['streak'] else 'recall'
+                # Choices alone never show recall, so ask for it before a new setting.
+                action = 'recall' if kind == 'choice' else 'transfer'
             interval = (1, 3, 7, 14, 30)[state['streak']]
             due = (date.fromisoformat(day) + timedelta(days=interval)).isoformat()
+            if state.get('due', '') > day:
+                due = min(due, state['due'])
             if state.get('last') == day:
                 priority = ['contrast', 'scaffold', 'recall', 'transfer']
                 action = min([action, state['action']], key=priority.index)
-                due = min(due, state['due'])
             state.update(last=day, action=action, due=due, ready=due <= today.isoformat())
-    rates = {k: hit / n for k, (hit, n) in evidence.items() if n >= 5}
-    candidate = None
-    if len(rates) >= 2:
-        first, second = sorted(rates, key=rates.get, reverse=True)[:2]
-        if rates[first] - rates[second] >= 0.10:
-            candidate = first
-    return dict(scores=totals, method_evidence=evidence, trial_method=candidate,
+    return dict(scores=totals, method_evidence=evidence,
                 by_task=list(breakdown.values()), cross_day=list(checks.values()),
                 plan=sorted(memory.values(), key=lambda s: s['due']))
 
@@ -172,6 +246,11 @@ def main():
     build = commands.add_parser('build')
     build.add_argument('lesson', type=Path)
     commands.add_parser('grade').add_argument('response', type=Path)
+    commands.add_parser('record').add_argument('event', type=Path)
+    cancel = commands.add_parser('void')
+    cancel.add_argument('id')
+    cancel.add_argument('--item', type=int, help='question number, default all')
+    cancel.add_argument('--reason', required=True)
     commands.add_parser('plan')
     args = parser.parse_args()
     db = connect(args.home)
@@ -184,6 +263,10 @@ def main():
         return
     if args.cmd == 'grade':
         result = grade(db, json.loads(args.response.read_text('utf8')), date.today())
+    elif args.cmd == 'record':
+        result = record(db, json.loads(args.event.read_text('utf8')), date.today())
+    elif args.cmd == 'void':
+        result = void(db, args.id, args.item, args.reason, date.today())
     else:
         result = report(db, date.today())
     print(json.dumps(result, ensure_ascii=False, indent=2))
