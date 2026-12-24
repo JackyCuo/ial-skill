@@ -1,6 +1,6 @@
 ---
 name: ial-skill
-description: "Adaptive tutoring and interactive quizzes for any subject, including error repair and spaced review. Use for guided practice, 備考、互動教學、直覺修正、錯題修復 and delayed recall."
+description: "Adaptive tutoring and interactive quizzes for any subject, including error repair and spaced review. Use for guided practice, 備考、互動教學、直覺修正、錯誤理解、自我修正、錯題修復 and delayed recall."
 ---
 
 # IAL SKILL v0.4.0
@@ -16,6 +16,9 @@ Use the requested domain and stable concept names. Reuse explicit preferences ac
 - scaffold: missed answer. Demonstrate a prerequisite, then remove guidance.
 - recall: hide options and ask for one keyword before showing choices.
 - transfer: use a new setting and ask for the reasoning.
+
+Core principle — 知道自己錯在哪裡 (error awareness and self-correction)
+After an attempt, let the learner locate the first unsupported step before revealing the fix. Ask what evidence conflicts with it and how they would check it next time. Wait after each question. If stuck, offer one contrast, then model the reasoning if needed. Check the revised rule on a new unprompted task. Separate independent detection, assisted correction and transfer in feedback. Do not infer mastery from repeating a solution. Respect requests for direct answers and stop signals. See references/teaching.md for an example.
 
 Teach one concept at a time. Use step prediction for processes, adjustable inputs for causal rules, and reconstruction for structures. Wait for an actual response. Explain the decisive cue, then assess with a fresh example.
 
