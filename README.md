@@ -1,4 +1,4 @@
-# IAL SKILL v0.3.0
+# IAL SKILL v0.3.1
 
 **Interactive Adaptive Learning Skill · 互動式自適應學習技能**
 
@@ -8,6 +8,45 @@ A domain-agnostic, interactive and adaptive learning engine for AI agents.
 - **A · Adaptive 自適應**　用實際錯誤、信心與跨日表現，決定下一次要補基礎、做對照或換情境。
 - **L · Learning 學習**　分開驗證看得懂、想得起來，以及換個例子會不會用。
 - **SKILL 技能**　把上述教學流程、離線互動教材與本機紀錄工具封裝成 Codex 可調用的技能。
+
+## 一堂課如何運作
+
+先問一個能看出差異的問題。例如學習分頁時，位址從 1023 變成 1024，每頁 1024 bytes，頁號和位移各會怎麼變？先預測，再操作，最後換一組數字獨立驗收。
+
+```mermaid
+flowchart TD
+    A["學習目標與既有進度"] --> B{"有到期觀念嗎？"}
+    B -->|有| C["先不給提示，試著回想"]
+    B -->|沒有| D["給新情境，預測結果"]
+    C --> E["操作、比較與解釋"]
+    D --> E
+    E --> F{"換題後能獨立回答嗎？"}
+    F -->|還不能| G["找出誤解，換一種示範"]
+    G --> E
+    F -->|能| H["安排跨日驗證"]
+    H -.->|下次學習| B
+```
+
+## 系統如何調整教法
+
+左邊追蹤同一科目的知識點，右邊比較不同教法的跨日表現。新科目可以試用先前的教法，仍需重新驗證能力。
+
+```mermaid
+flowchart TD
+    A["完成測驗並匯入答案"] --> B["SQLite 私人紀錄"]
+    B --> C["按科目和概念整理"]
+    B --> D["按教學方法整理"]
+    C --> E["找出弱點與複習日期"]
+    D --> F{"比較資料足夠嗎？"}
+    F -->|足夠| G["提出候選教法"]
+    F -->|不足| H["保留原有做法"]
+    E --> I["教師安排下一輪"]
+    G --> I
+    H --> I
+    I -.->|新題驗證| A
+```
+
+**[開啟完整圖解手冊](docs/05-diagrams.md)** · [跨科教學](docs/05-diagrams.md#teaching) · [資料與排程](docs/05-diagrams.md#engine) · [Agent 交接](docs/05-diagrams.md#handoff) · [研究規劃](docs/05-diagrams.md#research)
 
 ## 從這裡開始
 
