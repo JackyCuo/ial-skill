@@ -1,4 +1,4 @@
-# IAL SKILL
+# IAL SKILL v0.3.0
 
 **Interactive Adaptive Learning Skill · 互動式自適應學習技能**
 
@@ -8,6 +8,24 @@ A domain-agnostic, interactive and adaptive learning engine for AI agents.
 - **A · Adaptive 自適應**　用實際錯誤、信心與跨日表現，決定下一次要補基礎、做對照或換情境。
 - **L · Learning 學習**　分開驗證看得懂、想得起來，以及換個例子會不會用。
 - **SKILL 技能**　把上述教學流程、離線互動教材與本機紀錄工具封裝成 Codex 可調用的技能。
+
+## 從這裡開始
+
+**[完整公版 Prompt · 複製全文即可使用](skills/ial-skill/references/universal-prompt.md)**
+
+在公版末尾寫「我想學＿＿，希望最後能獨立完成＿＿」。只填主題也可以。科系、學習階段及工具不限。跨平台可攜的是教學指令，互動頁與自動存檔需要相應的執行權限。
+
+- [科系教學示範與人工評分規準](skills/ial-skill/references/subjects.md)
+- [其他 Agent 的短入口與交接流程](docs/04-agent-portability.md)
+
+| 範例 | 要驗證的能力 | 可執行的 JSON 題組 |
+|---|---|---|
+| 計算機概論 | 預測位址轉換與不變量 | [分頁](examples/subjects/computing.json) |
+| 量子物理 | 區分振幅、機率與有限次結果 | [測量](examples/subjects/quantum.json) |
+| 理論物理 | 推導、量綱與變數比例 | [簡諧振子](examples/subjects/theory.json) |
+| 西洋史 | 辨別史料代表性及因果證據 | [自編史料題](examples/subjects/history.json) |
+
+將下方 build 指令的 examples/demo.json 換成表內檔案即可試跑。每份兩題，僅驗證局部能力。完整推導、史論及實作需依規準另評。
 
 ## 在 Codex 使用
 
